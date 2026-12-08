@@ -1,4 +1,5 @@
 from sqlalchemy.orm import Session
+from app.models.evidence import Evidence
 from app.models.case import Case
 from app.models.case_access import CaseAccess
 from app.models.user import User
@@ -29,3 +30,10 @@ def can_access_case(db: Session, user: User, case_id: int) -> bool:
     ).first()
 
     return access is not None
+
+
+def can_access_evidence(db: Session, user: User, evidence: Evidence) -> bool:
+    if user.role == "ADMIN" or evidence.uploaded_by is None or evidence.uploaded_by == user.id:
+        return True
+
+    return bool(evidence.case_id and can_access_case(db, user, evidence.case_id))

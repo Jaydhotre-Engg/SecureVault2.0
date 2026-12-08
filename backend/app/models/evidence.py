@@ -1,4 +1,4 @@
-from sqlalchemy import Column, Integer, String, DateTime, ForeignKey
+from sqlalchemy import Column, Integer, String, DateTime, ForeignKey, Text
 from sqlalchemy.orm import relationship
 from datetime import datetime
 
@@ -46,6 +46,18 @@ class Evidence(Base):
 
     blockchain_tx = Column(
         String,
+        nullable=True
+    )
+
+    blockchain_status = Column(
+        String(20),
+        nullable=False,
+        default="NOT_ANCHORED",
+        server_default="NOT_ANCHORED",
+    )
+
+    blockchain_error = Column(
+        Text,
         nullable=True
     )
 

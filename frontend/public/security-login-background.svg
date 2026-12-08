@@ -1,0 +1,95 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 1000" fill="none">
+  <defs>
+    <radialGradient id="blueGlow">
+      <stop stop-color="#168BFF" stop-opacity=".85"/>
+      <stop offset="1" stop-color="#168BFF" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="cyanGlow">
+      <stop stop-color="#20C8FF" stop-opacity=".95"/>
+      <stop offset="1" stop-color="#20C8FF" stop-opacity="0"/>
+    </radialGradient>
+    <pattern id="mapDots" width="10" height="10" patternUnits="userSpaceOnUse">
+      <circle cx="2" cy="2" r="1.8" fill="#33A7FF" fill-opacity=".72"/>
+    </pattern>
+    <linearGradient id="waveLine" x1="0" x2="1600" y1="0" y2="0" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#1378FF" stop-opacity=".08"/>
+      <stop offset=".48" stop-color="#23C9FF" stop-opacity=".8"/>
+      <stop offset="1" stop-color="#1378FF" stop-opacity=".12"/>
+    </linearGradient>
+    <filter id="softGlow" x="-100%" y="-100%" width="300%" height="300%">
+      <feGaussianBlur stdDeviation="8"/>
+    </filter>
+  </defs>
+
+  <g opacity=".55">
+    <circle cx="112" cy="302" r="210" fill="url(#blueGlow)"/>
+    <circle cx="1490" cy="338" r="220" fill="url(#cyanGlow)"/>
+    <circle cx="875" cy="900" r="330" fill="url(#blueGlow)"/>
+  </g>
+
+  <g stroke="#168BFF" stroke-opacity=".38" stroke-width="1.4">
+    <path d="M0 24 118 92 214 12 332 76 420 24 548 104 658 40 772 96 904 22 1018 82 1140 18 1268 88 1386 16 1518 72 1600 30"/>
+    <path d="M0 144 118 92 188 208 332 76 360 174 548 104 620 228 772 96 820 204 1018 82 1072 190 1268 88 1302 216 1518 72 1600 154"/>
+    <path d="M0 590 120 524 234 638 348 562 468 664 590 580 710 698 826 604 948 692 1060 590 1184 672 1306 568 1424 650 1538 542 1600 584"/>
+    <path d="M72 866 174 790 286 878 402 802 520 900 640 810 760 894 884 794 1000 884 1124 800 1240 892 1364 786 1484 872 1600 806"/>
+    <path d="M118 92 120 524M332 76 348 562M548 104 590 580M772 96 826 604M1018 82 1060 590M1268 88 1306 568M1518 72 1538 542"/>
+  </g>
+
+  <g fill="#1D9DFF">
+    <circle cx="118" cy="92" r="5"/><circle cx="214" cy="12" r="4"/><circle cx="332" cy="76" r="5"/>
+    <circle cx="548" cy="104" r="4"/><circle cx="772" cy="96" r="5"/><circle cx="1018" cy="82" r="4"/>
+    <circle cx="1268" cy="88" r="5"/><circle cx="1518" cy="72" r="4"/><circle cx="120" cy="524" r="4"/>
+    <circle cx="348" cy="562" r="4"/><circle cx="590" cy="580" r="5"/><circle cx="826" cy="604" r="4"/>
+    <circle cx="1060" cy="590" r="5"/><circle cx="1306" cy="568" r="4"/><circle cx="1538" cy="542" r="5"/>
+    <circle cx="402" cy="802" r="4"/><circle cx="760" cy="894" r="4"/><circle cx="1124" cy="800" r="5"/>
+  </g>
+
+  <g transform="translate(42 246)" stroke="#159BFF" stroke-linecap="round" fill="none">
+    <circle cx="112" cy="112" r="126" stroke-opacity=".28" stroke-width="2" stroke-dasharray="2 8"/>
+    <circle cx="112" cy="112" r="108" stroke-opacity=".34" stroke-width="2" stroke-dasharray="34 9 10 8"/>
+    <path d="M112 20C61 20 30 55 30 101c0 26 9 43 23 62 12 16 18 31 18 54" stroke-opacity=".78" stroke-width="4"/>
+    <path d="M112 39c-39 0-62 26-62 62 0 23 8 38 20 54 12 16 17 31 17 51" stroke-opacity=".72" stroke-width="4"/>
+    <path d="M112 58c-27 0-43 18-43 43 0 18 7 30 17 44 11 15 15 28 15 48" stroke-opacity=".8" stroke-width="4"/>
+    <path d="M112 20c51 0 82 35 82 81 0 27-9 45-23 64-11 15-17 30-17 52" stroke-opacity=".68" stroke-width="4"/>
+    <path d="M112 39c39 0 62 26 62 62 0 23-8 39-20 55-11 15-17 31-17 52" stroke-opacity=".75" stroke-width="4"/>
+    <path d="M112 78c-14 0-23 9-23 23 0 14 6 22 14 33 11 16 15 31 15 58" stroke-opacity=".88" stroke-width="4"/>
+    <path d="M112 78c14 0 23 9 23 23 0 14-6 22-14 34-10 15-15 30-15 57" stroke-opacity=".86" stroke-width="4"/>
+  </g>
+
+  <g fill="url(#mapDots)" opacity=".8">
+    <path d="m474 242 32-27 26 5 18 23-12 22 15 18-12 29-19 9-5 37-21 25-16-13 5-32-18-28 8-24-20-19z"/>
+    <path d="m539 374 23 5 19 29-5 34 19 30-9 42-19 36-14-23-8-45-20-38 2-38z"/>
+    <path d="m706 251 27-17 30 8 14 19 31 2 17 20-21 18-32-8-10 25-25 1-10-28-28-6z"/>
+    <path d="m756 316 33-11 32 19 4 38-15 23 8 39-24 47-19-20-12-47-21-26 7-35-16-18z"/>
+    <path d="m815 244 47-22 52 13 27-11 58 17 37 31-23 23-49-2-29 20-44-13-34 20-37-23-35-1-18-24z"/>
+    <path d="m911 350 42-4 38 19 8 33-22 24-19 44-27 34-22-29 3-37-23-29z"/>
+    <path d="m1015 448 38-11 42 18 30 34-20 30-45-6-38-25z"/>
+  </g>
+  <g stroke="#179BFF" stroke-opacity=".34" stroke-width="1">
+    <path d="M435 338c140-96 370-151 598-105 122 25 218 74 288 139"/>
+    <path d="M418 379c191-67 387-84 596-34 118 28 209 67 292 122"/>
+    <path d="M478 288c206 34 425 32 666-1"/>
+  </g>
+
+  <g transform="translate(1350 242)" stroke="#27B8FF" stroke-linejoin="round" stroke-linecap="round">
+    <path d="M106 4 202 40v94c0 65-42 119-96 149-54-30-96-84-96-149V40z" fill="#087BFF" fill-opacity=".08" stroke-opacity=".68" stroke-width="4"/>
+    <path d="M106 23 184 52v81c0 49-30 91-78 119-48-28-78-70-78-119V52z" stroke-opacity=".35" stroke-width="2"/>
+    <rect x="73" y="115" width="66" height="57" rx="9" fill="#159BFF" fill-opacity=".24" stroke-opacity=".9" stroke-width="4"/>
+    <path d="M87 115V94c0-12 8-22 19-22s19 10 19 22v21" stroke-opacity=".95" stroke-width="8"/>
+    <circle cx="106" cy="139" r="7" fill="#56D8FF" stroke="none"/>
+    <path d="M106 145v13" stroke-width="5"/>
+  </g>
+
+  <g stroke="url(#waveLine)" stroke-width="2">
+    <path d="M0 818c132-61 194-28 304 11s186 50 311 9 181-113 312-72 190 104 314 61 216-93 359-29"/>
+    <path d="M0 842c132-61 194-28 304 11s186 50 311 9 181-113 312-72 190 104 314 61 216-93 359-29"/>
+    <path d="M0 866c132-61 194-28 304 11s186 50 311 9 181-113 312-72 190 104 314 61 216-93 359-29"/>
+    <path d="M0 890c132-61 194-28 304 11s186 50 311 9 181-113 312-72 190 104 314 61 216-93 359-29"/>
+    <path d="M0 914c132-61 194-28 304 11s186 50 311 9 181-113 312-72 190 104 314 61 216-93 359-29"/>
+    <path d="M0 938c132-61 194-28 304 11s186 50 311 9 181-113 312-72 190 104 314 61 216-93 359-29"/>
+  </g>
+  <g fill="#20B7FF" filter="url(#softGlow)" opacity=".85">
+    <circle cx="204" cy="830" r="5"/><circle cx="612" cy="853" r="5"/><circle cx="956" cy="790" r="6"/>
+    <circle cx="1282" cy="839" r="5"/><circle cx="1510" cy="812" r="5"/>
+  </g>
+</svg>

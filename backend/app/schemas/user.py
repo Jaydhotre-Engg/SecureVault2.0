@@ -24,6 +24,13 @@ class UserRegisterRequest(BaseModel):
             raise ValueError("Invalid email format.")
         return v
 
+    @field_validator("password")
+    @classmethod
+    def validate_password_length(cls, v: str) -> str:
+        if len(v.encode("utf-8")) > 72:
+            raise ValueError("Password must not exceed 72 UTF-8 bytes.")
+        return v
+
 
 class UserLoginRequest(BaseModel):
     username: str

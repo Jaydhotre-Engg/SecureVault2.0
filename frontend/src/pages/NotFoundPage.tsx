@@ -4,21 +4,21 @@ import { ShieldAlert, ArrowLeft } from 'lucide-react';
 
 export const NotFoundPage: React.FC = () => {
   return (
-    <div className="min-h-screen bg-slate-50 flex items-center justify-center p-6 text-center">
-      <div className="max-w-md w-full bg-white rounded-2xl p-8 border border-slate-200 shadow-xl space-y-4">
-        <div className="w-14 h-14 rounded-2xl bg-rose-50 border border-rose-200 text-rose-600 flex items-center justify-center mx-auto">
-          <ShieldAlert className="w-8 h-8" />
+    <div className="flex min-h-screen items-center justify-center p-6 text-center">
+      <div className="vault-card w-full max-w-md space-y-4 p-8">
+        <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl border border-rose-200 bg-rose-50 text-rose-600">
+          <ShieldAlert className="h-7 w-7" />
         </div>
 
-        <h1 className="text-2xl font-black text-slate-900">404 — Page Not Found</h1>
-        <p className="text-xs text-slate-500 leading-relaxed">
-          The requested forensic resource or interface does not exist in the SecureVault 2.0 system.
+        <h1 className="text-2xl font-bold tracking-tight text-vault-ink">Page not found</h1>
+        <p className="text-sm leading-relaxed text-vault-muted">
+          This page isn’t available. Return to your SecureVault workspace.
         </p>
 
         <div className="pt-2">
           <Link
             to="/dashboard"
-            className="inline-flex items-center gap-2 px-5 py-2.5 bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold rounded-lg shadow-sm transition-colors"
+            className="btn-primary"
           >
             <ArrowLeft className="w-4 h-4" />
             <span>Return to Forensic Dashboard</span>

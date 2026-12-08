@@ -1,8 +1,10 @@
 import hashlib
+import logging
 import os
 from typing import List
 from fastapi import (
     APIRouter,
+    BackgroundTasks,
     UploadFile,
     File,
     Form,
@@ -13,28 +15,137 @@ from fastapi import (
 )
 from fastapi.responses import Response
 from sqlalchemy.orm import Session
+from sqlalchemy import and_, or_
 
-from app.database import get_db
+from app.database import SessionLocal, get_db
 from app.models.evidence import Evidence
 from app.models.user import User
 from app.models.case import Case
+from app.models.case_access import CaseAccess
 from app.models.custody_event import CustodyEvent
-from app.schemas.evidence import EvidenceResponse, BlockchainVerificationResponse, UnifiedVerificationResponse
+from app.schemas.evidence import (
+    EvidenceResponse,
+    BlockchainVerificationResponse,
+    BlockchainAnchorRecoveryResponse,
+    UnifiedVerificationResponse
+)
 # from app.services.file_service import save_encrypted_file # Deprecated in Phase 2D
 from app.services.hash_service import calculate_sha256
 from app.services.encryption_service import encrypt_data, decrypt_data
 from app.services.ipfs_service import upload_to_pinata, download_from_ipfs
 from app.services.audit_service import log_audit
 from app.services.custody_service import create_custody_event
-from app.services.blockchain_service import anchor_evidence, verify_evidence_onchain
+from app.services.blockchain_service import (
+    anchor_evidence,
+    recover_existing_anchor,
+    verify_evidence_onchain
+)
 from app.services.unified_verification_service import perform_unified_verification
+from app.services.access_service import can_access_case, can_access_evidence
 from app.dependencies.auth import get_current_user
 
 router = APIRouter()
+logger = logging.getLogger("securevault.evidence")
+
+
+def _require_evidence_access(db: Session, evidence: Evidence, user: User, action: str) -> None:
+    if not can_access_evidence(db, user, evidence):
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail=f"Access denied: You do not have permission to {action} this evidence"
+        )
+
+
+def _anchor_evidence_in_background(
+    evidence_id: int,
+    user_id: int,
+    username: str,
+    ip_address: str | None,
+) -> None:
+    db = SessionLocal()
+    try:
+        evidence = db.query(Evidence).filter(Evidence.id == evidence_id).first()
+        if not evidence:
+            logger.error("Cannot anchor evidence #%s: record no longer exists.", evidence_id)
+            return
+        if evidence.blockchain_status != "PENDING":
+            return
+
+        registered_event = (
+            db.query(CustodyEvent)
+            .filter(
+                CustodyEvent.evidence_id == evidence.id,
+                CustodyEvent.event_type == "REGISTERED",
+            )
+            .order_by(CustodyEvent.id.asc())
+            .first()
+        )
+        if not registered_event:
+            anchor_error = "No REGISTERED custody event exists for this evidence."
+        else:
+            anchor_args = {
+                "evidence_id": evidence.id,
+                "file_hash": evidence.file_hash,
+                "ipfs_cid": evidence.ipfs_cid,
+                "custody_hash": registered_event.event_hash,
+            }
+            db.commit()
+            try:
+                anchor_result = anchor_evidence(**anchor_args)
+            except Exception as err:
+                anchor_error = str(err)
+            else:
+                evidence = db.query(Evidence).filter(Evidence.id == evidence_id).first()
+                if not evidence:
+                    logger.error(
+                        "Evidence #%s was removed after its blockchain proof was anchored.",
+                        evidence_id,
+                    )
+                    return
+                evidence.blockchain_tx = anchor_result["tx_hash"]
+                evidence.blockchain_status = "ANCHORED"
+                evidence.blockchain_error = None
+                db.commit()
+                log_audit(
+                    db=db,
+                    action="BLOCKCHAIN_ANCHORED",
+                    user_id=user_id,
+                    username=username,
+                    resource_type="evidence",
+                    resource_id=evidence.id,
+                    detail=(
+                        f"Evidence #{evidence.id} anchored to Ethereum Sepolia: "
+                        f"Tx {anchor_result['tx_hash']} in block {anchor_result['block_number']}"
+                    ),
+                    ip_address=ip_address,
+                )
+                return
+
+        evidence.blockchain_status = "FAILED"
+        evidence.blockchain_error = anchor_error
+        db.commit()
+        log_audit(
+            db=db,
+            action="BLOCKCHAIN_ANCHOR_FAILED",
+            user_id=user_id,
+            username=username,
+            resource_type="evidence",
+            resource_id=evidence.id,
+            detail=f"Blockchain anchor failed for evidence #{evidence.id}: {anchor_error}",
+            ip_address=ip_address,
+        )
+        logger.error("Blockchain anchor failed for evidence #%s: %s", evidence.id, anchor_error)
+    except Exception:
+        db.rollback()
+        logger.exception("Background anchoring failed while updating evidence #%s.", evidence_id)
+        raise
+    finally:
+        db.close()
 
 
 @router.post("/upload")
 async def upload_evidence(
+    background_tasks: BackgroundTasks,
     request: Request,
     case_id: int = Form(...),
     file: UploadFile = File(...),
@@ -72,10 +183,10 @@ async def upload_evidence(
         )
 
     # Verify authorized access to the case
-    if current_user.role not in ("ADMIN", "INVESTIGATOR"):
+    if not can_access_case(db, current_user, case.id):
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,
-            detail="You do not have permission to add evidence to this case"
+            detail="You need approved access to add evidence to this case"
         )
 
     # Do not allow evidence upload into closed/archived cases
@@ -127,7 +238,8 @@ async def upload_evidence(
         storage_path=file_path,
         ipfs_cid=ipfs_cid,
         verification_status="PENDING",
-        uploaded_by=current_user.id
+        uploaded_by=current_user.id,
+        blockchain_status="PENDING",
     )
 
     db.add(evidence)
@@ -157,51 +269,13 @@ async def upload_evidence(
         ip_address=client_ip
     )
 
-    # Phase 4C: Blockchain Anchoring on Ethereum Sepolia
-    blockchain_tx = None
-    blockchain_status = "PENDING"
-    blockchain_error = None
-
-    try:
-        anchor_res = anchor_evidence(
-            evidence_id=evidence.id,
-            file_hash=evidence.file_hash,
-            ipfs_cid=evidence.ipfs_cid,
-            custody_hash=custody_event.event_hash
-        )
-        blockchain_tx = anchor_res["tx_hash"]
-        blockchain_status = "ANCHORED"
-
-        # Update evidence record with on-chain transaction hash
-        evidence.blockchain_tx = blockchain_tx
-        db.commit()
-        db.refresh(evidence)
-
-        # Record audit log for successful blockchain anchoring
-        log_audit(
-            db=db,
-            action="BLOCKCHAIN_ANCHORED",
-            user_id=current_user.id,
-            username=current_user.username,
-            resource_type="evidence",
-            resource_id=evidence.id,
-            detail=f"Evidence #{evidence.id} anchored to Ethereum Sepolia: Tx {blockchain_tx} in block {anchor_res['block_number']}",
-            ip_address=client_ip
-        )
-    except Exception as bc_err:
-        blockchain_status = "FAILED"
-        blockchain_error = str(bc_err)
-        # Log failure in audit trail without exposing private keys
-        log_audit(
-            db=db,
-            action="BLOCKCHAIN_ANCHOR_FAILED",
-            user_id=current_user.id,
-            username=current_user.username,
-            resource_type="evidence",
-            resource_id=evidence.id,
-            detail=f"Blockchain anchor failed for evidence #{evidence.id}: {blockchain_error}",
-            ip_address=client_ip
-        )
+    background_tasks.add_task(
+        _anchor_evidence_in_background,
+        evidence.id,
+        current_user.id,
+        current_user.username,
+        client_ip,
+    )
 
     return {
         "message": "Evidence uploaded and encrypted successfully",
@@ -220,8 +294,8 @@ async def upload_evidence(
             "uploaded_by": evidence.uploaded_by,
             "ipfs_cid": evidence.ipfs_cid,
             "blockchain_tx": evidence.blockchain_tx,
-            "blockchain_status": blockchain_status,
-            "blockchain_error": blockchain_error,
+            "blockchain_status": evidence.blockchain_status,
+            "blockchain_error": evidence.blockchain_error,
             "encrypted": True
         }
     }
@@ -242,9 +316,30 @@ def list_evidence(
     if current_user.role == "ADMIN":
         return db.query(Evidence).order_by(Evidence.id).all()
 
-    # Investigator sees own records or unassigned legacy records
+    accessible_case_ids = (
+        db.query(Case.id)
+        .outerjoin(
+            CaseAccess,
+            and_(
+                CaseAccess.case_id == Case.id,
+                CaseAccess.user_id == current_user.id,
+                CaseAccess.status == "ACTIVE"
+            )
+        )
+        .filter(
+            or_(
+                Case.created_by == current_user.id,
+                CaseAccess.id.isnot(None)
+            )
+        )
+    )
+
     return db.query(Evidence).filter(
-        (Evidence.uploaded_by == current_user.id) | (Evidence.uploaded_by.is_(None))
+        or_(
+            Evidence.uploaded_by == current_user.id,
+            Evidence.uploaded_by.is_(None),
+            Evidence.case_id.in_(accessible_case_ids)
+        )
     ).order_by(Evidence.id).all()
 
 
@@ -268,14 +363,99 @@ def get_evidence(
             detail="Evidence not found"
         )
 
-    # Check authorization
-    if current_user.role != "ADMIN" and evidence.uploaded_by is not None and evidence.uploaded_by != current_user.id:
-        raise HTTPException(
-            status_code=status.HTTP_403_FORBIDDEN,
-            detail="Access denied: You do not have permission to view this evidence"
-        )
+    _require_evidence_access(db, evidence, current_user, "view")
 
     return evidence
+
+
+@router.post(
+    "/{evidence_id}/blockchain/recover",
+    response_model=BlockchainAnchorRecoveryResponse
+)
+def recover_evidence_blockchain_transaction(
+    evidence_id: int,
+    request: Request,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user)
+):
+    evidence = db.query(Evidence).filter(Evidence.id == evidence_id).first()
+    if not evidence:
+        raise HTTPException(status_code=404, detail="Evidence not found")
+
+    _require_evidence_access(db, evidence, current_user, "recover")
+
+    if evidence.blockchain_tx:
+        return {
+            "evidence_id": evidence.id,
+            "transaction_hash": evidence.blockchain_tx,
+            "block_number": None,
+            "recovered": False
+        }
+
+    registered_events = (
+        db.query(CustodyEvent)
+        .filter(CustodyEvent.evidence_id == evidence.id, CustodyEvent.event_type == "REGISTERED")
+        .order_by(CustodyEvent.id.asc())
+        .all()
+    )
+    if len(registered_events) != 1:
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail="A unique REGISTERED custody event is required to match the on-chain proof."
+        )
+    if not evidence.ipfs_cid:
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail="This evidence record has no IPFS content ID to match against the on-chain proof."
+        )
+
+    try:
+        anchor = recover_existing_anchor(
+            evidence_id=evidence.id,
+            file_hash=evidence.file_hash,
+            ipfs_cid=evidence.ipfs_cid,
+            custody_hash=registered_events[0].event_hash
+        )
+    except (LookupError, ValueError) as err:
+        raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail=str(err)) from err
+    except ConnectionError as err:
+        raise HTTPException(
+            status_code=status.HTTP_502_BAD_GATEWAY,
+            detail="Unable to connect to Ethereum Sepolia to recover the existing proof."
+        ) from err
+    except Exception as err:
+        logger.error(
+            "Blockchain proof recovery failed for evidence #%s (%s)",
+            evidence.id,
+            type(err).__name__
+        )
+        raise HTTPException(
+            status_code=status.HTTP_502_BAD_GATEWAY,
+            detail="Unable to recover the existing blockchain transaction reference."
+        ) from err
+
+    evidence.blockchain_tx = anchor["tx_hash"]
+    db.commit()
+    db.refresh(evidence)
+
+    client_ip = request.client.host if request.client else None
+    log_audit(
+        db=db,
+        action="BLOCKCHAIN_ANCHOR_RECOVERED",
+        user_id=current_user.id,
+        username=current_user.username,
+        resource_type="evidence",
+        resource_id=evidence.id,
+        detail=f"Recovered the existing Sepolia transaction reference for evidence #{evidence.id}.",
+        ip_address=client_ip
+    )
+
+    return {
+        "evidence_id": evidence.id,
+        "transaction_hash": anchor["tx_hash"],
+        "block_number": anchor["block_number"],
+        "recovered": True
+    }
 
 
 @router.post("/{evidence_id}/verify")
@@ -303,11 +483,7 @@ def verify_evidence(
         )
 
     # Check access permission
-    if current_user.role != "ADMIN" and evidence.uploaded_by is not None and evidence.uploaded_by != current_user.id:
-        raise HTTPException(
-            status_code=status.HTTP_403_FORBIDDEN,
-            detail="Access denied: You do not have permission to verify this evidence"
-        )
+    _require_evidence_access(db, evidence, current_user, "verify")
 
     try:
         if evidence.ipfs_cid:
@@ -411,11 +587,7 @@ def download_evidence(
         )
         
     # Check access permission
-    if current_user.role != "ADMIN" and evidence.uploaded_by is not None and evidence.uploaded_by != current_user.id:
-        raise HTTPException(
-            status_code=status.HTTP_403_FORBIDDEN,
-            detail="Access denied: You do not have permission to download this evidence"
-        )
+    _require_evidence_access(db, evidence, current_user, "download")
         
     try:
         if evidence.ipfs_cid:
@@ -521,20 +693,26 @@ def verify_evidence_blockchain(
         )
 
     # Check access permission
-    if current_user.role != "ADMIN" and evidence.uploaded_by is not None and evidence.uploaded_by != current_user.id:
-        raise HTTPException(
-            status_code=status.HTTP_403_FORBIDDEN,
-            detail="Access denied: You do not have permission to verify this evidence"
-        )
+    _require_evidence_access(db, evidence, current_user, "verify")
 
-    # Fetch initial registration custody event for on-chain anchoring verification
-    anchored_custody = (
+    # Fetch genesis REGISTERED custody event for on-chain anchoring verification
+    registered_events = (
         db.query(CustodyEvent)
-        .filter(CustodyEvent.evidence_id == evidence.id)
+        .filter(CustodyEvent.evidence_id == evidence.id, CustodyEvent.event_type == "REGISTERED")
         .order_by(CustodyEvent.id.asc())
-        .first()
+        .all()
     )
-    current_custody_hash = anchored_custody.event_hash if anchored_custody else None
+    if len(registered_events) == 0:
+        raise HTTPException(
+            status_code=400,
+            detail="GENESIS_CUSTODY_MISSING: No REGISTERED custody event found for this evidence."
+        )
+    elif len(registered_events) > 1:
+        raise HTTPException(
+            status_code=400,
+            detail="GENESIS_CUSTODY_AMBIGUOUS: Multiple REGISTERED custody events found."
+        )
+    current_custody_hash = registered_events[0].event_hash
 
     # Perform on-chain verification
     try:
@@ -614,11 +792,7 @@ def unified_verify_evidence(
         )
 
     # Check authorization
-    if current_user.role != "ADMIN" and evidence.uploaded_by is not None and evidence.uploaded_by != current_user.id:
-        raise HTTPException(
-            status_code=status.HTTP_403_FORBIDDEN,
-            detail="Access denied: You do not have permission to verify this evidence"
-        )
+    _require_evidence_access(db, evidence, current_user, "verify")
 
     # Run orchestration service
     result = perform_unified_verification(db, evidence)

@@ -74,7 +74,8 @@ export const StatusBadge: React.FC<StatusBadgeProps> = ({
 
   return (
     <span
-      className={`inline-flex items-center gap-1.5 rounded-full border font-semibold tracking-wide ${sizeClasses} ${colorClasses}`}
+      data-status={normalized}
+      className={`sv-status-badge inline-flex items-center gap-1.5 rounded-full border font-semibold tracking-wide ${sizeClasses} ${colorClasses}`}
     >
       {showIcon && <IconComponent className={iconSizes} />}
       <span>{label}</span>

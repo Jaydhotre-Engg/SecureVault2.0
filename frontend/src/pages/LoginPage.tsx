@@ -10,15 +10,18 @@ import {
   AlertCircle,
   CheckCircle2,
   KeyRound,
-  FileCheck2,
   ShieldCheck,
   History,
   Moon,
   Sun,
+  ArrowRight,
+  Fingerprint,
+  ShieldAlert,
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { useTheme } from '../context/ThemeContext';
 import { LoadingSpinner } from '../components/common/LoadingSpinner';
+import { getAuthErrorMessage } from '../api/auth';
 
 export const LoginPage: React.FC = () => {
   const navigate = useNavigate();
@@ -73,290 +76,322 @@ export const LoginPage: React.FC = () => {
         setMode('login');
         setPassword('');
       }
-    } catch (err: any) {
-      const detail = err.response?.data?.detail || err.message || 'An error occurred during authentication.';
-      setErrorMsg(detail);
+    } catch (err: unknown) {
+      setErrorMsg(getAuthErrorMessage(err, 'An error occurred during authentication.'));
     } finally {
       setIsLoading(false);
     }
   };
 
   return (
-    <div className="min-h-screen flex bg-slate-100 selection:bg-blue-600 selection:text-white">
-      {/* Left Panel: Justice-themed brand showcase */}
-      <div
-        className="hidden lg:flex lg:w-1/2 min-h-screen flex-col justify-between p-12 text-white border-r border-slate-800 relative overflow-hidden bg-[#071225]"
-        style={{
-          backgroundImage:
-            "linear-gradient(90deg,rgba(3,10,24,0.78),rgba(4,14,32,0.38)),linear-gradient(180deg,rgba(3,10,24,0.08),rgba(3,10,24,0.58)),url('https://images.unsplash.com/photo-1589829545856-d10d557cf95f?auto=format&fit=crop&w=1800&q=90')",
-          backgroundSize: 'cover',
-          backgroundPosition: 'center',
-        }}
-      >
-        <div className="absolute right-4 top-1/2 w-64 h-px bg-blue-300/20" />
-        <div className="absolute right-10 top-1/2 mt-3 text-[10px] font-mono uppercase tracking-[0.28em] text-blue-200/50">
-          Evidence integrity / 01
+    <div className="sv-login-shell flex min-h-screen items-center justify-center p-4 text-slate-900 selection:bg-blue-600 selection:text-white dark:text-slate-100 sm:p-8">
+      <div aria-hidden="true" className="sv-login-cyber-bg" />
+      <div className="sv-login-window">
+        <div className="sv-login-chrome">
+          <span className="sv-login-window-title">SECUREVAULT <span>/</span> AUTHENTICATION PORTAL</span>
+          <div className="sv-login-chrome-actions">
+            <span className="sv-login-encryption-label"><ShieldCheck className="h-3 w-3" /> ENCRYPTED</span>
+            <button
+              type="button"
+              onClick={toggleTheme}
+              aria-label={`Switch to ${theme === 'light' ? 'dark' : 'light'} theme`}
+              title={`Switch to ${theme === 'light' ? 'dark' : 'light'} theme`}
+              className="sv-login-theme-toggle inline-flex h-8 w-8 items-center justify-center rounded-lg transition"
+            >
+              {theme === 'light' ? <Moon className="h-4 w-4" /> : <Sun className="h-4 w-4" />}
+            </button>
+          </div>
         </div>
 
-        {/* Brand Header */}
+        <div className="sv-login-layout">
+      <section className="sv-login-visual relative hidden overflow-hidden lg:flex lg:flex-col lg:justify-between lg:px-12 lg:py-10 xl:px-16">
+        <div aria-hidden="true" className="sv-login-grid absolute inset-0" />
+        <div aria-hidden="true" className="sv-login-orbit sv-login-orbit-one absolute -right-36 top-8 h-[34rem] w-[34rem] rounded-full" />
+        <div aria-hidden="true" className="sv-login-orbit sv-login-orbit-two absolute -right-12 top-32 h-[26rem] w-[26rem] rounded-full" />
+        <div aria-hidden="true" className="sv-login-orbit sv-login-orbit-three absolute right-16 top-56 h-[14rem] w-[14rem] rounded-full" />
+
         <div className="relative z-10 flex items-center gap-3">
-          <div className="w-11 h-11 rounded-xl bg-blue-600/20 border border-blue-500/40 flex items-center justify-center text-blue-400">
-            <Shield className="w-6 h-6 text-blue-400" />
+          <div className="sv-login-brand-mark flex h-12 w-12 items-center justify-center rounded-2xl">
+            <Shield className="h-6 w-6" />
           </div>
           <div>
             <div className="flex items-center gap-2">
-              <span className="text-xl font-bold tracking-tight text-white">SecureVault</span>
-              <span className="text-xs font-bold px-2 py-0.5 rounded bg-blue-600 text-white">2.0</span>
+              <span className="sv-login-brand-name text-xl font-bold tracking-tight">SecureVault</span>
+              <span className="sv-login-version rounded-md border border-blue-400/30 bg-blue-500/15 px-2 py-0.5 text-[10px] font-bold text-blue-200">2.0</span>
             </div>
-            <p className="text-xs text-slate-400 font-medium">Digital Evidence Management System</p>
+            <p className="sv-login-brand-caption mt-0.5 text-xs text-slate-400">Digital Evidence Management</p>
           </div>
         </div>
 
-        {/* Central Brand Pitch */}
-        <div className="relative z-10 space-y-8 my-auto py-12 max-w-xl">
-          <div className="space-y-3">
-            <p className="text-[11px] font-bold uppercase tracking-[0.28em] text-blue-300/80">
-              Digital evidence, held to account
-            </p>
-            <h2 className="text-4xl font-extrabold text-white tracking-tight leading-[1.08]">
-              Cryptographically Verified <br />
-              <span className="text-transparent bg-clip-text bg-gradient-to-r from-blue-400 to-indigo-300">
-                Digital Forensics & Chain of Custody
-              </span>
-            </h2>
-            <p className="text-slate-400 text-sm leading-relaxed max-w-lg">
-              SecureVault 2.0 provides tamper-evident evidence storage, Fernet symmetric encryption at rest, and SHA-256 integrity verification for law enforcement and forensic investigators.
-            </p>
+        <div className="relative z-10 my-auto max-w-2xl py-16">
+          <div className="sv-login-eyebrow mb-6 inline-flex items-center gap-2 rounded-full px-3 py-1.5 text-[10px] font-semibold uppercase tracking-[0.18em]">
+            <span className="h-1.5 w-1.5 rounded-full bg-emerald-400 shadow-[0_0_10px_rgba(52,211,153,0.8)]" />
+            Digital evidence integrity
+          </div>
+          <h1 className="max-w-xl text-4xl font-bold leading-[1.12] tracking-tight text-white xl:text-5xl">
+            Every detail matters.
+            <span className="mt-2 block bg-gradient-to-r from-blue-300 to-cyan-200 bg-clip-text text-transparent">
+              Every record accountable.
+            </span>
+          </h1>
+          <p className="sv-login-description mt-6 max-w-xl text-sm leading-7 text-slate-300">
+            A secure workspace for preserving digital evidence, verifying integrity, and maintaining a transparent chain of custody.
+          </p>
+
+          <div className="sv-login-flow mt-9 max-w-xl rounded-2xl p-4 sm:p-5">
+            <p className="mb-4 text-[9px] font-bold uppercase tracking-[0.2em] text-blue-100/60">Evidence integrity workflow</p>
+            <div className="grid grid-cols-[1fr_auto_1fr_auto_1fr] items-center gap-2">
+              <div className="sv-login-flow-step">
+                <span className="sv-login-flow-index">01</span>
+                <strong>Evidence</strong>
+                <small>Encrypted ingest</small>
+              </div>
+              <ArrowRight className="h-4 w-4 text-blue-200/50" />
+              <div className="sv-login-flow-step">
+                <span className="sv-login-flow-index">02</span>
+                <strong>Fingerprint</strong>
+                <small>SHA-256 digest</small>
+              </div>
+              <ArrowRight className="h-4 w-4 text-blue-200/50" />
+              <div className="sv-login-flow-step">
+                <span className="sv-login-flow-index">03</span>
+                <strong>Custody</strong>
+                <small>Auditable record</small>
+              </div>
+            </div>
           </div>
 
-          {/* Security Features List */}
-          <div className="grid grid-cols-2 gap-3 max-w-lg">
-            <div className="p-4 rounded-xl bg-slate-950/45 backdrop-blur-md border border-white/10 space-y-1.5">
-              <div className="flex items-center gap-2 text-emerald-400 text-xs font-bold uppercase tracking-wider">
-                <Lock className="w-4 h-4" />
-                <span>Fernet Encryption</span>
+          <div className="mt-3 grid max-w-xl grid-cols-2 gap-3">
+            <div className="sv-login-proof-card rounded-2xl p-4">
+              <div className="sv-login-proof-title flex items-center gap-2 text-sm font-semibold text-white">
+                <Lock className="h-4 w-4 text-emerald-700 dark:text-emerald-300" />
+                Encrypted at rest
               </div>
-              <p className="text-xs text-slate-400">All evidence files encrypted at rest with authenticated Fernet ciphers.</p>
+              <p className="sv-login-proof-copy mt-2 text-xs leading-5 text-slate-400">Protected evidence files with authenticated encryption.</p>
             </div>
-
-            <div className="p-4 rounded-xl bg-slate-950/45 backdrop-blur-md border border-white/10 space-y-1.5">
-              <div className="flex items-center gap-2 text-blue-400 text-xs font-bold uppercase tracking-wider">
-                <FileCheck2 className="w-4 h-4" />
-                <span>SHA-256 Hashes</span>
+            <div className="sv-login-proof-card rounded-2xl p-4">
+              <div className="sv-login-proof-title flex items-center gap-2 text-sm font-semibold text-white">
+                <Fingerprint className="h-4 w-4 text-blue-700 dark:text-blue-300" />
+                SHA-256 integrity
               </div>
-              <p className="text-xs text-slate-400">Deterministic cryptographic hashing for tamper detection.</p>
+              <p className="sv-login-proof-copy mt-2 text-xs leading-5 text-slate-400">Verify every artifact against its original fingerprint.</p>
             </div>
-
-            <div className="p-4 rounded-xl bg-slate-950/45 backdrop-blur-md border border-white/10 space-y-1.5">
-              <div className="flex items-center gap-2 text-purple-400 text-xs font-bold uppercase tracking-wider">
-                <ShieldCheck className="w-4 h-4" />
-                <span>Strict RBAC</span>
+            <div className="sv-login-proof-card rounded-2xl p-4">
+              <div className="sv-login-proof-title flex items-center gap-2 text-sm font-semibold text-white">
+                <ShieldCheck className="h-4 w-4 text-indigo-700 dark:text-violet-300" />
+                Controlled access
               </div>
-              <p className="text-xs text-slate-400">Role-based access separating Administrators and Investigators.</p>
+              <p className="sv-login-proof-copy mt-2 text-xs leading-5 text-slate-400">Role-based access for investigators and administrators.</p>
             </div>
-
-            <div className="p-4 rounded-xl bg-slate-950/45 backdrop-blur-md border border-white/10 space-y-1.5">
-              <div className="flex items-center gap-2 text-amber-400 text-xs font-bold uppercase tracking-wider">
-                <History className="w-4 h-4" />
-                <span>Sanitized Audit</span>
+            <div className="sv-login-proof-card rounded-2xl p-4">
+              <div className="sv-login-proof-title flex items-center gap-2 text-sm font-semibold text-white">
+                <History className="h-4 w-4 text-amber-700 dark:text-amber-300" />
+                Audit-ready trail
               </div>
-              <p className="text-xs text-slate-400">Complete, tamper-evident audit trail with zero credential leakage.</p>
+              <p className="sv-login-proof-copy mt-2 text-xs leading-5 text-slate-400">Traceable activity across the evidence lifecycle.</p>
             </div>
           </div>
         </div>
 
-        {/* Footer info */}
-        <div className="relative z-10 text-xs text-slate-500 font-mono">
-          SecureVault 2.0 • Forensic Integrity Subsystem
+        <div className="sv-login-footer relative z-10 flex items-center justify-between border-t border-white/10 pt-5 text-[11px] text-slate-500">
+          <span>SecureVault 2.0</span>
+          <span className="font-mono tracking-wide">FORENSIC INTEGRITY SYSTEM</span>
         </div>
-      </div>
+      </section>
 
-      {/* Right Panel: Authentication Form */}
-      <div
-        className="relative flex-1 flex items-center justify-center p-6 sm:p-12 bg-[#07152d] overflow-hidden"
-        style={{
-          backgroundImage:
-            "linear-gradient(135deg,rgba(4,14,35,0.76),rgba(7,44,92,0.52)),url('https://images.unsplash.com/photo-1639322537228-f710d846310a?auto=format&fit=crop&w=1600&q=90')",
-          backgroundSize: 'cover',
-          backgroundPosition: 'center',
-        }}
-      >
-        <button
-          type="button"
-          onClick={toggleTheme}
-          aria-label={`Switch to ${theme === 'light' ? 'dark' : 'light'} theme`}
-          title={`Switch to ${theme === 'light' ? 'dark' : 'light'} theme`}
-          className="absolute top-6 right-6 z-20 w-10 h-10 inline-flex items-center justify-center rounded-xl border border-white/30 bg-slate-950/25 text-white backdrop-blur-md hover:bg-slate-950/40 transition-colors"
-        >
-          {theme === 'light' ? <Moon className="w-4 h-4" /> : <Sun className="w-4 h-4" />}
-        </button>
-        <div className="absolute inset-0 bg-[radial-gradient(circle_at_78%_18%,rgba(52,180,255,0.26),transparent_34%),linear-gradient(180deg,rgba(3,12,30,0.06),rgba(3,12,30,0.48))]" />
-        <div className="absolute top-8 right-10 hidden xl:flex items-center gap-2 text-[10px] font-mono uppercase tracking-[0.24em] text-cyan-100/60">
-          <span className="w-1.5 h-1.5 rounded-full bg-cyan-300 shadow-[0_0_12px_rgba(103,232,249,0.95)]" />
-          Secure channel / 02
-        </div>
-        <div className="w-full max-w-md space-y-6">
-          {/* Mobile Header */}
-          <div className="lg:hidden flex items-center gap-3 justify-center mb-8">
-            <div className="w-10 h-10 rounded-xl bg-blue-600 flex items-center justify-center text-white">
-              <Shield className="w-5 h-5" />
+      <main className="sv-login-stage relative flex min-h-0 items-center justify-center overflow-hidden px-5 py-20 sm:px-8 lg:px-10 lg:py-12">
+        <div aria-hidden="true" className="sv-login-light sv-login-light-blue pointer-events-none absolute -right-24 -top-24 h-80 w-80 rounded-full blur-3xl" />
+        <div aria-hidden="true" className="sv-login-light sv-login-light-violet pointer-events-none absolute -bottom-28 -left-24 h-80 w-80 rounded-full blur-3xl" />
+
+        <div className="relative z-10 w-full max-w-[460px]">
+          <div className="sv-login-mobile-brand mb-7 flex items-center justify-center gap-3 lg:hidden">
+            <div className="sv-login-brand-mark flex h-11 w-11 items-center justify-center rounded-2xl text-blue-600">
+              <Shield className="h-5 w-5" />
             </div>
             <div>
               <div className="flex items-center gap-2">
-                <span className="text-xl font-bold text-slate-900">SecureVault</span>
-                <span className="text-xs font-bold px-2 py-0.5 rounded bg-blue-600 text-white">2.0</span>
+                <span className="text-xl font-bold tracking-tight text-slate-900 dark:text-white">SecureVault</span>
+                <span className="rounded-md bg-blue-600 px-2 py-0.5 text-[10px] font-bold text-white">2.0</span>
               </div>
-              <p className="text-xs text-slate-500">Digital Evidence System</p>
+              <p className="mt-0.5 text-xs text-slate-500 dark:text-slate-400">Digital Evidence Management</p>
             </div>
           </div>
 
-          {/* Form Card */}
-          <div className="relative bg-white/[0.78] backdrop-blur-md rounded-2xl shadow-2xl shadow-black/35 border border-white/70 p-8">
-            {/* Mode Switcher */}
-            <div className="flex rounded-lg bg-slate-100 p-1 mb-6">
+          <div className="sv-login-card relative rounded-[1.75rem] p-6 sm:p-9">
+            <div className="sv-login-card-heading mb-7">
+              <div className="mb-4 flex items-center justify-between gap-3">
+                <p className="sv-login-card-kicker inline-flex items-center gap-2 rounded-full px-3 py-1.5 text-[10px] font-bold uppercase tracking-[0.16em]">
+                  <KeyRound className="h-3.5 w-3.5" />
+                  Secure sign-in
+                </p>
+                <span className="sv-login-access-label hidden items-center gap-1.5 text-[10px] font-semibold sm:inline-flex">
+                  <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" />
+                  Authorized access
+                </span>
+              </div>
+              <h2 className="text-[1.75rem] font-bold tracking-tight text-slate-900 dark:text-white">
+                {mode === 'login' ? 'Welcome back' : 'Create your account'}
+              </h2>
+              <p className="mt-2 text-sm leading-6 text-slate-600 dark:text-slate-300">
+                {mode === 'login'
+                  ? 'Sign in to continue to your secure evidence workspace.'
+                  : 'Register as an investigator to request access to SecureVault.'}
+              </p>
+            </div>
+
+            <div className="sv-login-mode-switch mb-7 grid grid-cols-2 rounded-xl p-1">
               <button
                 type="button"
+                aria-pressed={mode === 'login'}
                 onClick={() => {
                   setMode('login');
                   setErrorMsg(null);
                 }}
-                className={`flex-1 py-2 text-xs font-bold rounded-md transition-all ${
+                className={`rounded-lg px-3 py-2.5 text-sm font-semibold transition-all ${
                   mode === 'login'
-                    ? 'bg-white text-slate-900 shadow-xs'
-                    : 'text-slate-500 hover:text-slate-900'
+                    ? 'is-active'
+                    : 'text-slate-500 hover:text-slate-800 dark:text-slate-400 dark:hover:text-slate-100'
                 }`}
               >
-                Sign In
+                Sign in
               </button>
               <button
                 type="button"
+                aria-pressed={mode === 'register'}
                 onClick={() => {
                   setMode('register');
                   setErrorMsg(null);
                 }}
-                className={`flex-1 py-2 text-xs font-bold rounded-md transition-all ${
+                className={`rounded-lg px-3 py-2.5 text-sm font-semibold transition-all ${
                   mode === 'register'
-                    ? 'bg-white text-slate-900 shadow-xs'
-                    : 'text-slate-500 hover:text-slate-900'
+                    ? 'is-active'
+                    : 'text-slate-500 hover:text-slate-800 dark:text-slate-400 dark:hover:text-slate-100'
                 }`}
               >
-                Register Investigator
+                Register
               </button>
             </div>
 
-            <div className="mb-6">
-              <h2 className="text-xl font-bold text-slate-900">
-                {mode === 'login' ? 'Authentication Required' : 'Create Investigator Account'}
-              </h2>
-              <p className="text-xs text-slate-500 mt-1">
-                {mode === 'login'
-                  ? 'Enter your credentials to access the secure evidence portal.'
-                  : 'Register a new investigator account. Role will be assigned automatically.'}
-              </p>
-            </div>
-
-            {/* Error Message */}
             {errorMsg && (
-              <div className="mb-5 p-3.5 rounded-lg bg-rose-50 border border-rose-200 flex items-start gap-2.5 text-xs text-rose-700 animate-shake">
-                <AlertCircle className="w-4 h-4 shrink-0 mt-0.5 text-rose-600" />
+              <div role="alert" className="mb-5 flex items-start gap-3 rounded-xl border border-rose-200 bg-rose-50 p-3.5 text-sm text-rose-700 dark:border-rose-900/60 dark:bg-rose-950/40 dark:text-rose-300">
+                <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
                 <span className="font-medium">{errorMsg}</span>
               </div>
             )}
 
-            {/* Success Message */}
             {successMsg && (
-              <div className="mb-5 p-3.5 rounded-lg bg-emerald-50 border border-emerald-200 flex items-start gap-2.5 text-xs text-emerald-700">
-                <CheckCircle2 className="w-4 h-4 shrink-0 mt-0.5 text-emerald-600" />
+              <div role="status" className="mb-5 flex items-start gap-3 rounded-xl border border-emerald-200 bg-emerald-50 p-3.5 text-sm text-emerald-700 dark:border-emerald-900/60 dark:bg-emerald-950/40 dark:text-emerald-300">
+                <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0" />
                 <span className="font-medium">{successMsg}</span>
               </div>
             )}
 
-            <form onSubmit={handleSubmit} className="space-y-4">
-              {/* Username Input */}
+            <form onSubmit={handleSubmit} className="space-y-5">
               <div>
-                <label className="block text-xs font-semibold text-slate-700 mb-1.5">
-                  {mode === 'login' ? 'Username or Email' : 'Username'}
+                <label htmlFor="username" className="mb-2 block text-sm font-semibold text-slate-700 dark:text-slate-200">
+                  {mode === 'login' ? 'Username or email' : 'Username'}
                 </label>
                 <div className="relative">
-                  <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-slate-400">
-                    <User className="w-4 h-4" />
-                  </div>
+                  <User className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
                   <input
+                    id="username"
+                    name="username"
                     type="text"
+                    autoComplete="username"
+                    minLength={3}
+                    maxLength={50}
+                    pattern="[a-zA-Z0-9_.\x2D]+"
                     required
                     value={username}
                     onChange={(e) => setUsername(e.target.value)}
-                    placeholder={mode === 'login' ? 'e.g. admin or investigator1' : 'e.g. investigator_doe'}
-                    className="w-full pl-9 pr-3 py-2.5 text-sm bg-white border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-colors"
+                    placeholder={mode === 'login' ? 'Enter your username or email' : 'Choose a username'}
+                    className="sv-login-field h-12 w-full rounded-xl border pl-11 pr-4 text-sm text-slate-900 outline-none transition placeholder:text-slate-400 focus:border-blue-500 focus:ring-4 focus:ring-blue-500/10 dark:text-white"
                   />
                 </div>
               </div>
 
-              {/* Email Input (Register mode only) */}
               {mode === 'register' && (
                 <div>
-                  <label className="block text-xs font-semibold text-slate-700 mb-1.5">
-                    Official Email Address
+                  <label htmlFor="email" className="mb-2 block text-sm font-semibold text-slate-700 dark:text-slate-200">
+                    Official email address
                   </label>
                   <div className="relative">
-                    <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-slate-400">
-                      <Mail className="w-4 h-4" />
-                    </div>
+                    <Mail className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
                     <input
+                      id="email"
+                      name="email"
                       type="email"
+                      autoComplete="email"
+                      minLength={5}
+                      maxLength={100}
                       required
                       value={email}
                       onChange={(e) => setEmail(e.target.value)}
-                      placeholder="investigator@agency.gov"
-                      className="w-full pl-9 pr-3 py-2.5 text-sm bg-white border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-colors"
+                      placeholder="name@agency.gov"
+                      className="sv-login-field h-12 w-full rounded-xl border pl-11 pr-4 text-sm text-slate-900 outline-none transition placeholder:text-slate-400 focus:border-blue-500 focus:ring-4 focus:ring-blue-500/10 dark:text-white"
                     />
                   </div>
                 </div>
               )}
 
-              {/* Password Input */}
               <div>
-                <label className="block text-xs font-semibold text-slate-700 mb-1.5">
-                  Password
+                <label htmlFor="password" className="mb-2 flex items-center justify-between text-sm font-semibold text-slate-700 dark:text-slate-200">
+                  <span>Password</span>
+                  {mode === 'register' && <span className="text-[11px] font-medium text-slate-400">8-72 characters</span>}
                 </label>
                 <div className="relative">
-                  <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-slate-400">
-                    <KeyRound className="w-4 h-4" />
-                  </div>
+                  <KeyRound className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
                   <input
+                    id="password"
+                    name="password"
                     type={showPassword ? 'text' : 'password'}
+                    autoComplete={mode === 'login' ? 'current-password' : 'new-password'}
+                    minLength={mode === 'register' ? 8 : undefined}
+                    maxLength={mode === 'register' ? 72 : undefined}
                     required
                     value={password}
                     onChange={(e) => setPassword(e.target.value)}
-                    placeholder="••••••••••••"
-                    className="w-full pl-9 pr-10 py-2.5 text-sm bg-white border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-colors"
+                    placeholder="Enter your password"
+                    className="sv-login-field h-12 w-full rounded-xl border pl-11 pr-12 text-sm text-slate-900 outline-none transition placeholder:text-slate-400 focus:border-blue-500 focus:ring-4 focus:ring-blue-500/10 dark:text-white"
                   />
                   <button
                     type="button"
                     onClick={() => setShowPassword(!showPassword)}
-                    className="absolute inset-y-0 right-0 pr-3 flex items-center text-slate-400 hover:text-slate-600"
+                    aria-label={showPassword ? 'Hide password' : 'Show password'}
+                    className="absolute right-2 top-1/2 inline-flex h-9 w-9 -translate-y-1/2 items-center justify-center rounded-lg text-slate-400 transition hover:bg-slate-200/70 hover:text-slate-700 dark:hover:bg-slate-700 dark:hover:text-slate-200"
                   >
-                    {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                    {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
                   </button>
                 </div>
               </div>
 
-              {/* Submit Button */}
               <button
                 type="submit"
                 disabled={isLoading}
-                className="w-full mt-2 py-2.5 px-4 bg-blue-600 hover:bg-blue-700 text-white font-semibold rounded-lg shadow-sm hover:shadow focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 transition-all disabled:opacity-60 flex items-center justify-center gap-2 text-sm"
+                className="sv-login-submit mt-1 inline-flex h-12 w-full items-center justify-center gap-2 rounded-xl px-4 text-sm font-semibold text-white transition focus:outline-none focus:ring-4 focus:ring-blue-500/25 disabled:cursor-not-allowed disabled:opacity-60"
               >
                 {isLoading ? (
                   <LoadingSpinner size="sm" />
-                ) : mode === 'login' ? (
-                  'Authenticate & Enter'
                 ) : (
-                  'Create Investigator Account'
+                  <>
+                    <span>{mode === 'login' ? 'Sign in securely' : 'Create investigator account'}</span>
+                    <ArrowRight className="h-4 w-4" />
+                  </>
                 )}
               </button>
             </form>
+
+            <div className="mt-7 flex items-center justify-center gap-2 border-t border-slate-100 pt-5 text-xs text-slate-500 dark:border-slate-800 dark:text-slate-400">
+              <ShieldAlert className="h-3.5 w-3.5 text-emerald-600 dark:text-emerald-400" />
+              <span>Protected access for authorized personnel</span>
+            </div>
           </div>
+
+          <p className="mt-5 text-center text-[11px] text-slate-400 dark:text-slate-500">
+            SecureVault 2.0 <span className="mx-1.5">•</span> Digital Evidence Management
+          </p>
+        </div>
+      </main>
         </div>
       </div>
     </div>

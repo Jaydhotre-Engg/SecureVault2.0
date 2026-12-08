@@ -9,101 +9,99 @@ import {
   ScrollText,
   LogOut,
   User as UserIcon,
-  ShieldCheck,
-  Network
+  Network,
+  X,
 } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 
-export const Sidebar: React.FC = () => {
+const navItems = [
+  { label: 'Dashboard', to: '/dashboard', icon: LayoutDashboard, roles: ['ADMIN', 'INVESTIGATOR'] as const, hint: 'Forensic overview & metrics' },
+  { label: 'Evidence Library', to: '/evidence', icon: FolderLock, roles: ['ADMIN', 'INVESTIGATOR'] as const, hint: 'Search and review evidence records' },
+  { label: 'Cases', to: '/cases', icon: FolderLock, roles: ['ADMIN', 'INVESTIGATOR'] as const, hint: 'Case management' },
+  { label: 'Chain of Custody', to: '/custody', icon: Network, roles: ['ADMIN', 'INVESTIGATOR'] as const, hint: 'Hash-linked custody timeline' },
+  { label: 'Upload Evidence', to: '/upload', icon: UploadCloud, roles: ['ADMIN', 'INVESTIGATOR'] as const, hint: 'Secure evidence ingestion' },
+];
+
+const adminNavItems = [
+  { label: 'User Management', to: '/users', icon: Users, roles: ['ADMIN'] as const, hint: 'ADMIN & INVESTIGATOR accounts' },
+  { label: 'Audit Logs', to: '/audit-logs', icon: ScrollText, roles: ['ADMIN'] as const, hint: 'System activity trail' },
+];
+
+interface SidebarProps {
+  isCollapsed: boolean;
+  isMobileOpen: boolean;
+  onCloseMobile: () => void;
+}
+
+export const Sidebar: React.FC<SidebarProps> = ({
+  isCollapsed,
+  isMobileOpen,
+  onCloseMobile,
+}) => {
   const { user, isAdmin, logout } = useAuth();
 
-  const navItems = [
-    {
-      label: 'Dashboard',
-      to: '/dashboard',
-      icon: LayoutDashboard,
-      roles: ['ADMIN', 'INVESTIGATOR'],
-    },
-    {
-      label: 'Evidence Library',
-      to: '/evidence',
-      icon: FolderLock,
-      roles: ['ADMIN', 'INVESTIGATOR'],
-    },
-    {
-      label: 'Cases',
-      to: '/cases',
-      icon: FolderLock,
-      roles: ['ADMIN', 'INVESTIGATOR'],
-    },
-    {
-      label: 'Chain of Custody',
-      to: '/custody',
-      icon: Network,
-      roles: ['ADMIN', 'INVESTIGATOR'],
-    },
-    {
-      label: 'Upload Evidence',
-      to: '/upload',
-      icon: UploadCloud,
-      roles: ['ADMIN', 'INVESTIGATOR'],
-    },
-  ];
-
-  const adminNavItems = [
-    {
-      label: 'User Management',
-      to: '/users',
-      icon: Users,
-      roles: ['ADMIN'],
-    },
-    {
-      label: 'Audit Logs',
-      to: '/audit-logs',
-      icon: ScrollText,
-      roles: ['ADMIN'],
-    },
-  ];
-
   return (
-    <aside className="w-64 bg-navy-900 border-r border-navy-800 flex flex-col h-screen select-none text-slate-300">
+    <aside
+      className={`sv-sidebar fixed inset-y-0 left-0 z-40 flex h-screen select-none flex-col transition-transform duration-300 md:translate-x-0 ${
+        isMobileOpen ? 'translate-x-0' : '-translate-x-full'
+      } ${isCollapsed ? 'md:w-20' : 'md:w-64'} w-72`}
+      aria-label="Primary navigation"
+    >
       {/* Brand Header */}
-      <div className="h-16 px-6 flex items-center gap-3 border-b border-navy-800/80 bg-navy-950/40">
-        <div className="w-9 h-9 rounded-lg bg-blue-600/20 border border-blue-500/40 flex items-center justify-center text-blue-400">
-          <Shield className="w-5 h-5 text-blue-400" />
+      <div className={`sv-sidebar-brand flex h-16 shrink-0 items-center gap-3 border-b px-4 ${
+        isCollapsed ? 'md:justify-center md:px-2' : 'md:px-5'
+      }`}>
+        <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-blue-500/20 bg-blue-600/10 text-blue-600 shadow-sm">
+          <Shield className="h-5 w-5" />
         </div>
-        <div>
+        <div className={`min-w-0 ${isCollapsed ? 'md:hidden' : ''}`}>
           <div className="flex items-center gap-1.5">
-            <span className="font-bold text-base text-white tracking-tight">SecureVault</span>
-            <span className="text-[10px] font-bold px-1.5 py-0.5 rounded bg-blue-600 text-white leading-none">2.0</span>
+            <span className="font-bold text-base tracking-tight">SecureVault</span>
+            <span className="rounded bg-blue-600 px-1.5 py-0.5 text-[10px] font-bold leading-none text-white">2.0</span>
           </div>
-          <p className="text-[11px] text-slate-400 font-medium">Digital Evidence System</p>
+          <p className="text-[10px] font-medium leading-tight text-slate-500">Digital Evidence System</p>
         </div>
+        <button
+          type="button"
+          onClick={onCloseMobile}
+          aria-label="Close navigation"
+          className="ml-auto inline-flex h-9 w-9 items-center justify-center rounded-xl text-slate-500 hover:bg-slate-100 md:hidden"
+        >
+          <X className="h-4 w-4" />
+        </button>
       </div>
 
       {/* Navigation List */}
-      <div className="flex-1 px-3 py-6 space-y-6 overflow-y-auto">
-        <div>
-          <p className="px-3 text-[10px] font-bold uppercase tracking-wider text-slate-400/90 mb-2">
+      <div className="flex-1 space-y-2 overflow-y-auto px-2 py-5 md:px-3">
+        <div className={isCollapsed ? 'md:px-0' : 'md:px-2'}>
+          <p className={`mb-3 px-3 text-[10px] font-bold uppercase tracking-wider text-slate-400 ${
+            isCollapsed ? 'md:hidden' : ''
+          }`}>
             Forensic Operations
           </p>
-          <nav className="space-y-1">
+          <nav className="space-y-0.5">
             {navItems.map((item) => {
               const Icon = item.icon;
               return (
                 <NavLink
                   key={item.to}
                   to={item.to}
-                  className={({ isActive }) =>
-                    `flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium transition-all ${
-                      isActive
-                        ? 'bg-blue-600 text-white shadow-md shadow-blue-900/30'
-                        : 'text-slate-300 hover:text-white hover:bg-navy-800/60'
-                    }`
-                  }
+                  end={item.to === '/dashboard'}
+                  title={item.hint}
+                  aria-label={item.label}
+                  onClick={onCloseMobile}
+                  className={({ isActive }) => `sv-sidebar-link ${
+                    isActive ? 'is-active' : ''
+                  } ${isCollapsed ? 'md:justify-center md:px-2' : ''}`}
                 >
-                  <Icon className="w-4 h-4 shrink-0" />
-                  <span>{item.label}</span>
+                  {({ isActive }) => (
+                    <div className={`flex w-full items-center justify-start gap-3 ${
+                      isCollapsed ? 'md:justify-center' : ''
+                    }`}>
+                      <Icon className={`h-4 w-4 shrink-0 ${isActive ? 'text-blue-600' : 'text-slate-400'}`} />
+                      <span className={`flex-1 ${isCollapsed ? 'md:hidden' : ''}`}>{item.label}</span>
+                    </div>
+                  )}
                 </NavLink>
               );
             })}
@@ -111,28 +109,34 @@ export const Sidebar: React.FC = () => {
         </div>
 
         {isAdmin && (
-          <div>
-            <p className="px-3 text-[10px] font-bold uppercase tracking-wider text-purple-400/90 mb-2 flex items-center gap-1.5">
-              <ShieldCheck className="w-3.5 h-3.5" />
-              <span>Administration</span>
+          <div className={`mt-5 ${isCollapsed ? 'md:px-0' : 'md:px-2'}`}>
+            <p className={`mb-3 flex items-center gap-1 px-3 text-[10px] font-bold uppercase tracking-wider text-violet-600 ${
+              isCollapsed ? 'md:justify-center md:px-0' : ''
+            }`}>
+              <span className={isCollapsed ? 'md:hidden' : ''}>Administration</span>
             </p>
-            <nav className="space-y-1">
+            <nav className="space-y-0.5">
               {adminNavItems.map((item) => {
                 const Icon = item.icon;
                 return (
                   <NavLink
                     key={item.to}
                     to={item.to}
-                    className={({ isActive }) =>
-                      `flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium transition-all ${
-                        isActive
-                          ? 'bg-blue-600 text-white shadow-md shadow-blue-900/30'
-                          : 'text-slate-300 hover:text-white hover:bg-navy-800/60'
-                      }`
-                    }
+                    title={item.hint}
+                    aria-label={item.label}
+                    onClick={onCloseMobile}
+                    className={({ isActive }) => `sv-sidebar-link ${
+                      isActive ? 'is-active is-admin-active' : ''
+                    } ${isCollapsed ? 'md:justify-center md:px-2' : ''}`}
                   >
-                    <Icon className="w-4 h-4 shrink-0" />
-                    <span>{item.label}</span>
+                    {({ isActive }) => (
+                      <div className={`flex w-full items-center justify-start gap-3 ${
+                        isCollapsed ? 'md:justify-center' : ''
+                      }`}>
+                        <Icon className={`h-4 w-4 shrink-0 ${isActive ? 'text-violet-600' : 'text-slate-400'}`} />
+                        <span className={`flex-1 ${isCollapsed ? 'md:hidden' : ''}`}>{item.label}</span>
+                      </div>
+                    )}
                   </NavLink>
                 );
               })}
@@ -141,36 +145,23 @@ export const Sidebar: React.FC = () => {
         )}
       </div>
 
-      {/* Security Status Box */}
-      <div className="px-3 py-2 mx-3 mb-3 rounded-lg bg-navy-950/60 border border-navy-800 text-[11px] text-slate-400 space-y-1">
-        <div className="flex items-center justify-between">
-          <span>Fernet Encryption:</span>
-          <span className="text-emerald-400 font-semibold flex items-center gap-1">
-            <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse"></span>
-            Active
-          </span>
-        </div>
-        <div className="flex items-center justify-between">
-          <span>Hashing:</span>
-          <span className="text-blue-400 font-mono">SHA-256</span>
-        </div>
-      </div>
-
       {/* User Footer Profile */}
-      <div className="p-3 border-t border-navy-800/80 bg-navy-950/40">
-        <div className="flex items-center justify-between p-2 rounded-lg bg-navy-800/40 border border-navy-700/50">
-          <div className="flex items-center gap-2.5 min-w-0">
-            <div className="w-8 h-8 rounded-full bg-blue-500/20 border border-blue-400/40 flex items-center justify-center text-blue-300 shrink-0">
-              <UserIcon className="w-4 h-4" />
+      <div className="sv-sidebar-footer border-t p-2 md:p-3">
+        <div className={`flex items-center gap-2 rounded-xl border p-2.5 ${
+          isCollapsed ? 'md:flex-col md:gap-1' : 'md:justify-between'
+        }`}>
+          <div className="flex min-w-0 items-center gap-2.5">
+            <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-blue-500/20 bg-blue-600/10 text-blue-600">
+              <UserIcon className="h-4 w-4" />
             </div>
-            <div className="min-w-0 flex-1">
-              <p className="text-xs font-semibold text-white truncate">{user?.username}</p>
+            <div className={`min-w-0 flex-1 ${isCollapsed ? 'md:hidden' : ''}`}>
+              <p className="truncate text-xs font-semibold leading-tight">{user?.username}</p>
               <div className="flex items-center gap-1">
                 <span
-                  className={`text-[9px] font-bold px-1.5 py-0.2 rounded uppercase ${
+                  className={`rounded px-1.5 py-0.5 text-[9px] font-bold uppercase ${
                     isAdmin
-                      ? 'bg-purple-900/60 text-purple-300 border border-purple-700/40'
-                      : 'bg-blue-900/60 text-blue-300 border border-blue-700/40'
+                      ? 'border border-violet-200 bg-violet-50 text-violet-700'
+                      : 'border border-blue-200 bg-blue-50 text-blue-700'
                   }`}
                 >
                   {user?.role}
@@ -180,8 +171,11 @@ export const Sidebar: React.FC = () => {
           </div>
           <button
             onClick={logout}
-            title="Sign Out"
-            className="p-1.5 text-slate-400 hover:text-rose-400 hover:bg-rose-950/30 rounded-md transition-colors"
+            title="Sign out"
+            aria-label="Sign out"
+            className={`inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-lg text-slate-500 transition-colors hover:bg-rose-50 hover:text-rose-600 ${
+              isCollapsed ? 'md:ml-0' : ''
+            }`}
           >
             <LogOut className="w-4 h-4" />
           </button>

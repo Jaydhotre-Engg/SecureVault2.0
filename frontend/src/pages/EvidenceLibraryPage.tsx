@@ -9,6 +9,8 @@ import {
   UploadCloud,
   FolderLock,
   ArrowUpDown,
+  SortAsc,
+  SortDesc,
 } from 'lucide-react';
 import { evidenceApi } from '../api/evidence';
 import { Evidence } from '../types';
@@ -23,7 +25,7 @@ export const EvidenceLibraryPage: React.FC = () => {
   const [searchTerm, setSearchTerm] = useState('');
   const [statusFilter, setStatusFilter] = useState<string>('ALL');
   const [verifyingId, setVerifyingId] = useState<number | null>(null);
-  const [sortOrder, setSortOrder] = useState<'asc' | 'desc'>('desc');
+  const [sortOrder, setSortOrder] = useState<'asc' | 'desc' | 'none'>('desc');
 
   const fetchEvidence = async () => {
     setIsLoading(true);
@@ -59,21 +61,25 @@ export const EvidenceLibraryPage: React.FC = () => {
   };
 
   const filteredEvidence = useMemo(() => {
-    return evidenceList
-      .filter((item) => {
-        const matchesSearch =
-          item.filename.toLowerCase().includes(searchTerm.toLowerCase()) ||
-          item.file_hash.toLowerCase().includes(searchTerm.toLowerCase()) ||
-          item.id.toString().includes(searchTerm);
+    let result = evidenceList.filter((item) => {
+      const matchesSearch =
+        item.filename.toLowerCase().includes(searchTerm.toLowerCase()) ||
+        item.file_hash.toLowerCase().includes(searchTerm.toLowerCase()) ||
+        item.id.toString().includes(searchTerm);
 
-        const matchesStatus =
-          statusFilter === 'ALL' || item.verification_status === statusFilter;
+      const matchesStatus =
+        statusFilter === 'ALL' || item.verification_status === statusFilter;
 
-        return matchesSearch && matchesStatus;
-      })
-      .sort((a, b) => {
-        return sortOrder === 'desc' ? b.id - a.id : a.id - b.id;
-      });
+      return matchesSearch && matchesStatus;
+    });
+
+    if (sortOrder === 'asc') {
+      result = [...result].sort((a, b) => a.id - b.id);
+    } else if (sortOrder === 'desc') {
+      result = [...result].sort((a, b) => b.id - a.id);
+    }
+
+    return result;
   }, [evidenceList, searchTerm, statusFilter, sortOrder]);
 
   const formatBytes = (bytes: number) => {
@@ -103,10 +109,10 @@ export const EvidenceLibraryPage: React.FC = () => {
   return (
     <div className="space-y-6">
       {/* Header and Actions */}
-      <div className="bg-white rounded-xl p-6 border border-slate-200 shadow-xs flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+      <div className="vault-card p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-vault-border/50 dark:border-navy-700">
         <div>
-          <h1 className="text-xl font-bold text-slate-900">Evidence Repository</h1>
-          <p className="text-xs text-slate-500 mt-1">
+          <h1 className="text-xl font-bold text-vault-ink">Evidence Repository</h1>
+          <p className="text-[10px] text-vault-muted mt-1">
             Search, inspect, and verify cryptographically secured forensic artifacts.
           </p>
         </div>
@@ -114,14 +120,14 @@ export const EvidenceLibraryPage: React.FC = () => {
         <div className="flex items-center gap-3">
           <button
             onClick={fetchEvidence}
-            className="p-2 rounded-lg border border-slate-200 text-slate-600 hover:bg-slate-50 transition-colors"
+            className="w-10 h-10 rounded-xl border border-vault-border text-vault-muted hover:bg-slate-50 hover:text-vault-ink transition-all dark:bg-navy-800 dark:text-slate-200 dark:border-navy-700 dark:hover:bg-navy-700"
             title="Refresh repository"
           >
             <RefreshCw className="w-4 h-4" />
           </button>
           <Link
             to="/upload"
-            className="inline-flex items-center gap-2 px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-lg text-xs font-semibold shadow-xs transition-colors"
+            className="btn-primary"
           >
             <UploadCloud className="w-4 h-4" />
             <span>Upload Evidence</span>
@@ -130,16 +136,16 @@ export const EvidenceLibraryPage: React.FC = () => {
       </div>
 
       {error && (
-        <div className="p-4 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-xs font-medium">
+        <div className="p-4 rounded-xl bg-vault-red-subtle border border-vault-red/30 text-vault-red text-xs font-medium">
           {error}
         </div>
       )}
 
       {/* Filter and Search Bar */}
-      <div className="bg-white rounded-xl p-4 border border-slate-200 shadow-xs flex flex-col md:flex-row items-center justify-between gap-3">
+      <div className="vault-card p-5 flex flex-col md:flex-row items-center justify-between gap-3 border-vault-border/50 dark:border-navy-700">
         {/* Search */}
-        <div className="relative w-full md:w-96">
-          <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-slate-400">
+        <div className="relative w-full md:w-96 shrink-0">
+          <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-vault-muted">
             <Search className="w-4 h-4" />
           </div>
           <input
@@ -147,21 +153,21 @@ export const EvidenceLibraryPage: React.FC = () => {
             value={searchTerm}
             onChange={(e) => setSearchTerm(e.target.value)}
             placeholder="Search by filename, hash, or ID..."
-            className="w-full pl-9 pr-3 py-2 text-xs bg-slate-50 border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:bg-white transition-all"
+            className="w-full pl-9 pr-3 py-2.5 text-xs bg-white border border-vault-border rounded-xl focus:outline-none focus:ring-2 focus:ring-vault-blue focus:bg-white transition-all dark:bg-navy-800 dark:border-navy-700 dark:text-slate-100 dark:focus:ring-vault-blue"
           />
         </div>
 
-        {/* Filter Buttons & Sort */}
+        {/* Filter & Sort Controls */}
         <div className="flex flex-wrap items-center gap-2 w-full md:w-auto justify-end">
-          <div className="flex items-center rounded-lg bg-slate-100 p-1 text-xs">
+          <div className="flex items-center rounded-xl p-1 bg-slate-50 border border-vault-border text-xs dark:bg-navy-800 dark:border-navy-700">
             {['ALL', 'VALID', 'PENDING', 'TAMPERED'].map((st) => (
               <button
                 key={st}
                 onClick={() => setStatusFilter(st)}
-                className={`px-3 py-1 rounded-md font-semibold transition-all ${
+                className={`px-3 py-1 rounded-lg font-semibold transition-all duration-200 ${
                   statusFilter === st
-                    ? 'bg-white text-slate-900 shadow-xs'
-                    : 'text-slate-500 hover:text-slate-900'
+                    ? 'bg-white text-vault-ink shadow-card border-vault-border'
+                    : 'text-vault-muted hover:text-vault-ink hover:bg-slate-100'
                 }`}
               >
                 {st}
@@ -169,103 +175,117 @@ export const EvidenceLibraryPage: React.FC = () => {
             ))}
           </div>
 
-          <button
-            onClick={() => setSortOrder(sortOrder === 'desc' ? 'asc' : 'desc')}
-            className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-slate-200 bg-white text-slate-600 hover:bg-slate-50 text-xs font-medium"
-            title="Toggle ID sorting order"
-          >
-            <ArrowUpDown className="w-3.5 h-3.5 text-slate-400" />
-            <span>ID: {sortOrder.toUpperCase()}</span>
-          </button>
+          <div className="flex items-center gap-1 px-3 py-2 rounded-xl border border-vault-border bg-white text-xs font-medium dark:bg-navy-800 dark:border-navy-700 dark:text-slate-200">
+            <button
+              onClick={() => {
+                const next = sortOrder === 'desc' ? 'asc' : sortOrder === 'asc' ? 'none' : 'desc';
+                setSortOrder(next);
+              }}
+              className="p-1.5 rounded-md text-vault-muted hover:text-vault-ink transition-colors"
+              title="Toggle sorting order"
+            >
+              {sortOrder === 'desc' ? (
+                <SortDesc className="w-3.5 h-3.5" />
+              ) : sortOrder === 'asc' ? (
+                <SortAsc className="w-3.5 h-3.5" />
+              ) : (
+                <ArrowUpDown className="w-3.5 h-3.5" />
+              )}
+            </button>
+            <span className="text-vault-muted">
+              ID: {sortOrder === 'none' ? '—' : sortOrder.toUpperCase()}
+            </span>
+          </div>
         </div>
       </div>
 
       {/* Main Evidence Table */}
-      <div className="bg-white rounded-xl border border-slate-200 shadow-xs overflow-hidden">
+      <div className="vault-card border-vault-border/50 dark:border-navy-700 overflow-hidden">
         {isLoading ? (
-          <div className="py-20 flex justify-center">
+          <div className="py-24 flex justify-center">
             <LoadingSpinner size="lg" label="Loading repository records..." />
           </div>
         ) : filteredEvidence.length === 0 ? (
-          <div className="py-16 text-center text-slate-400 text-xs space-y-3">
-            <FolderLock className="w-10 h-10 mx-auto text-slate-300" />
-            <p className="font-semibold text-slate-600 text-sm">No evidence records matched your criteria</p>
-            <p className="text-slate-400">Try adjusting your search query or status filter.</p>
+          <div className="py-20 text-center empty-state">
+            <FolderLock className="w-10 h-10 mx-auto mb-3 text-vault-muted" />
+            <h3 className="text-sm font-semibold text-vault-ink">No evidence records matched your criteria</h3>
+            <p className="text-[11px] text-vault-muted">Try adjusting your search query or status filter.</p>
             {(searchTerm || statusFilter !== 'ALL') && (
               <button
                 onClick={() => {
                   setSearchTerm('');
                   setStatusFilter('ALL');
+                  setSortOrder('desc');
                 }}
-                className="mt-2 text-xs font-semibold text-blue-600 hover:underline"
+                className="mt-4 inline-flex items-center gap-1.5 text-xs font-semibold text-vault-blue hover:text-vault-blue-dark underline-offset-4 hover:underline"
               >
-                Clear all filters
+                <RefreshCw className="w-3.5 h-3.5" />
+                <span>Clear all filters</span>
               </button>
             )}
           </div>
         ) : (
           <div className="overflow-x-auto">
             <table className="w-full text-left text-xs">
-              <thead className="bg-slate-50 text-slate-600 font-semibold border-b border-slate-200">
+              <thead className="bg-slate-50/50 text-vault-muted font-semibold border-b border-vault-border/50 dark:bg-navy-800/50 dark:border-navy-700">
                 <tr>
-                  <th className="px-5 py-3 w-16">ID</th>
+                  <th className="px-5 py-3 w-12">ID</th>
                   <th className="px-5 py-3">Artifact Filename</th>
-                  <th className="px-5 py-3">File Size</th>
+                  <th className="px-5 py-3 w-24">File Size</th>
                   <th className="px-5 py-3">SHA-256 Fingerprint</th>
-                  <th className="px-5 py-3">Verification Status</th>
-                  <th className="px-5 py-3">Uploaded By</th>
-                  <th className="px-5 py-3">Ingested Date</th>
-                  <th className="px-5 py-3 text-right">Actions</th>
+                  <th className="px-5 py-3 w-32">Verification Status</th>
+                  <th className="px-5 py-3 w-20">Uploaded By</th>
+                  <th className="px-5 py-3 w-32">Ingested Date</th>
+                  <th className="px-5 py-3 text-right w-32">Actions</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-slate-100">
+              <tbody className="divide-y divide-vault-border/50 dark:divide-navy-700/50">
                 {filteredEvidence.map((item) => (
-                  <tr key={item.id} className="hover:bg-slate-50/80 transition-colors">
-                    <td className="px-5 py-4 font-mono font-bold text-slate-500">
+                  <tr key={item.id} className="table-row group">
+                    <td className="px-5 py-4 font-mono font-bold text-vault-muted">
                       #{item.id}
                     </td>
-                    <td className="px-5 py-4 font-medium text-slate-900">
+                    <td className="px-5 py-4 font-medium text-vault-ink">
                       <div className="flex items-center gap-2">
-                        <FileText className="w-4 h-4 text-blue-500 shrink-0" />
-                        <span className="truncate max-w-[220px]" title={item.filename}>
+                        <FileText className="w-4 h-4 text-vault-blue shrink-0" />
+                        <span className="truncate max-w-[240px]" title={item.filename}>
                           {item.filename}
                         </span>
                       </div>
                     </td>
-                    <td className="px-5 py-4 text-slate-600 font-mono">
+                    <td className="px-5 py-4 text-vault-muted font-mono">
                       {formatBytes(item.file_size)}
                     </td>
                     <td className="px-5 py-4">
-                      <HashDisplay hash={item.file_hash} truncateLength={10} />
+                      <HashDisplay hash={item.file_hash} truncateLength={10} className="bg-transparent border-0 p-0" />
                     </td>
                     <td className="px-5 py-4">
                       <StatusBadge status={item.verification_status} size="sm" />
                     </td>
-                    <td className="px-5 py-4 text-slate-500">
+                    <td className="px-5 py-4 text-vault-muted">
                       {item.uploaded_by ? `User #${item.uploaded_by}` : 'Legacy (System)'}
                     </td>
-                    <td className="px-5 py-4 text-slate-500 whitespace-nowrap">
+                    <td className="px-5 py-4 text-vault-muted whitespace-nowrap">
                       {formatDate(item.created_at)}
                     </td>
                     <td className="px-5 py-4 text-right whitespace-nowrap space-x-2">
                       <button
                         onClick={() => handleVerify(item.id)}
                         disabled={verifyingId === item.id}
-                        className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 font-medium text-xs transition-colors disabled:opacity-50"
+                        className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-vault-ink font-medium text-xs transition-colors disabled:opacity-50 dark:bg-navy-800 dark:text-slate-200 dark:hover:bg-navy-700"
                         title="Recalculate SHA-256 and Verify Integrity"
                       >
                         {verifyingId === item.id ? (
-                          <RefreshCw className="w-3.5 h-3.5 animate-spin text-blue-600" />
+                          <RefreshCw className="w-3.5 h-3.5 animate-spin text-vault-blue" />
                         ) : (
-                          <CheckSquare className="w-3.5 h-3.5 text-emerald-600" />
+                          <CheckSquare className="w-3.5 h-3.5 text-vault-green" />
                         )}
                         <span>{verifyingId === item.id ? 'Checking...' : 'Verify'}</span>
                       </button>
 
                       <Link
                         to={`/evidence/${item.id}`}
-                        className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-blue-600 hover:bg-blue-700 text-white font-medium text-xs shadow-xs transition-colors"
-                        title="View Complete Forensic Chain"
+                        className="btn-secondary"
                       >
                         <Eye className="w-3.5 h-3.5" />
                         <span>Inspect</span>

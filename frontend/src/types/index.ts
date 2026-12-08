@@ -39,6 +39,35 @@ export interface UpdateCaseRequest {
   status?: CaseStatus;
 }
 
+export type CaseAccessRequestStatus = 'PENDING' | 'APPROVED' | 'REJECTED';
+
+export interface CaseAccessRequest {
+  id: number;
+  case_id: number;
+  case_number: string;
+  case_name: string;
+  user_id: number;
+  username: string;
+  email: string;
+  reason: string;
+  status: CaseAccessRequestStatus;
+  requested_at: string;
+  reviewed_by?: number | null;
+  reviewer_username?: string | null;
+  admin_response?: string | null;
+  responded_at?: string | null;
+}
+
+export interface CaseAccessStatus {
+  has_access: boolean;
+  request: CaseAccessRequest | null;
+}
+
+export interface CaseAccessDecisionRequest {
+  decision: 'APPROVED' | 'REJECTED';
+  response: string;
+}
+
 export interface Evidence {
   id: number;
   case_id: number | null;
@@ -47,6 +76,8 @@ export interface Evidence {
   file_size: number;
   storage_path: string;
   blockchain_tx?: string | null;
+  blockchain_status?: 'PENDING' | 'ANCHORED' | 'FAILED' | 'NOT_ANCHORED' | null;
+  blockchain_error?: string | null;
   ipfs_cid?: string | null;
   verification_status: 'VALID' | 'PENDING' | 'TAMPERED';
   uploaded_by: number | null;
@@ -69,8 +100,18 @@ export interface UploadEvidenceResponse {
     status: string;
     uploaded_by: number | null;
     ipfs_cid?: string | null;
+    blockchain_tx?: string | null;
+    blockchain_status?: 'PENDING' | 'ANCHORED' | 'FAILED' | 'NOT_ANCHORED' | null;
+    blockchain_error?: string | null;
     encrypted: boolean;
   };
+}
+
+export interface BlockchainAnchorRecoveryResponse {
+  evidence_id: number;
+  transaction_hash: string;
+  block_number: number | null;
+  recovered: boolean;
 }
 
 export interface VerifyEvidenceResponse {

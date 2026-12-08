@@ -2,13 +2,23 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
 from app.database import Base, engine
-from app.models import evidence, user, audit_log, case, custody_event
+from app.models import (
+    evidence,
+    user,
+    audit_log,
+    case,
+    custody_event,
+    notification,
+    case_access,
+    case_access_request
+)
 from app.utils.migrations import run_migrations
 from app.routers import evidence as evidence_router
 from app.routers import auth as auth_router
 from app.routers import users as users_router
 from app.routers import case as cases_router
 from app.routers import custody as custody_router
+from app.routers import notifications as notifications_router
 
 
 # Create initial tables and run idempotent migrations
@@ -59,6 +69,12 @@ app.include_router(
     custody_router.router,
     prefix="/api",
     tags=["Custody"]
+)
+
+app.include_router(
+    notifications_router.router,
+    prefix="/api/notifications",
+    tags=["Notifications"]
 )
 
 @app.get("/")

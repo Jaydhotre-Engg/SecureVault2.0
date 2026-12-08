@@ -13,14 +13,18 @@ from app.schemas.custody_event import (
     TransferCustodyRequest
 )
 from app.services.custody_service import create_custody_event, get_custody_events, verify_custody_chain
+from app.services.notification_service import create_notification
+from app.services.access_service import can_access_evidence
 from app.dependencies.auth import get_current_user
 
 router = APIRouter()
 
-def _check_evidence_exists(db: Session, evidence_id: int):
+def _check_evidence_exists(db: Session, evidence_id: int, current_user: User):
     evidence = db.query(Evidence).filter(Evidence.id == evidence_id).first()
     if not evidence:
         raise HTTPException(status_code=404, detail="Evidence not found")
+    if not can_access_evidence(db, current_user, evidence):
+        raise HTTPException(status_code=403, detail="Access denied to this evidence custody record")
     return evidence
 
 @router.get("/evidence/{evidence_id}/custody", response_model=List[CustodyEventResponse])
@@ -29,7 +33,7 @@ def read_custody_events(
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user)
 ):
-    _check_evidence_exists(db, evidence_id)
+    _check_evidence_exists(db, evidence_id, current_user)
     # Could check permissions if needed, but existing JWT acts as proof
     events = get_custody_events(db, evidence_id)
     return events
@@ -42,7 +46,7 @@ def add_manual_custody_event(
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user)
 ):
-    _check_evidence_exists(db, evidence_id)
+    _check_evidence_exists(db, evidence_id, current_user)
 
     if event_in.event_type not in ["EXAMINED", "TRANSFERRED"]:
         raise HTTPException(
@@ -74,7 +78,7 @@ def verify_chain(
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user)
 ):
-    _check_evidence_exists(db, evidence_id)
+    _check_evidence_exists(db, evidence_id, current_user)
     result = verify_custody_chain(db, evidence_id)
     return result
 
@@ -86,7 +90,7 @@ def transfer_custody(
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user)
 ):
-    _check_evidence_exists(db, evidence_id)
+    _check_evidence_exists(db, evidence_id, current_user)
 
     # Check if target user exists
     target_user = db.query(User).filter(User.id == transfer_req.to_user_id).first()
@@ -102,6 +106,17 @@ def transfer_custody(
         from_user_id=current_user.id,
         to_user_id=target_user.id
     )
+
+    create_notification(
+        db=db,
+        recipient_id=target_user.id,
+        title="Evidence Custody Transferred",
+        message=f"Evidence #{evidence_id} custody has been transferred to you by {current_user.username}.",
+        notification_type="CUSTODY_TRANSFER",
+        related_evidence_id=evidence_id,
+        related_custody_event_id=event.id
+    )
+
     db.commit()
     db.refresh(event)
     return event

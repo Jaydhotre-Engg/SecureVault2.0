@@ -1,8 +1,11 @@
 import os
+from pathlib import Path
 import requests
 from dotenv import load_dotenv
 
-load_dotenv()
+BACKEND_DIR = Path(__file__).resolve().parent.parent.parent
+ENV_PATH = BACKEND_DIR / ".env"
+load_dotenv(dotenv_path=ENV_PATH, override=False)
 
 def upload_to_pinata(file_data: bytes, filename: str) -> str:
     """
@@ -25,7 +28,7 @@ def upload_to_pinata(file_data: bytes, filename: str) -> str:
     url = "https://api.pinata.cloud/pinning/pinFileToIPFS"
 
     try:
-        response = requests.post(url, headers=headers, files=files)
+        response = requests.post(url, headers=headers, files=files, timeout=(10, 120))
     except requests.exceptions.RequestException as e:
         raise RuntimeError(f"Failed to connect to Pinata API: {str(e)}")
 

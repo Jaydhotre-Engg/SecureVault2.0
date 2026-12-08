@@ -9,7 +9,7 @@ import {
   Plus,
 } from 'lucide-react';
 import { usersApi } from '../api/users';
-import { authApi } from '../api/auth';
+import { authApi, getAuthErrorMessage } from '../api/auth';
 import { User } from '../types';
 import { useAuth } from '../context/AuthContext';
 import { StatusBadge } from '../components/common/StatusBadge';
@@ -71,8 +71,8 @@ export const UsersManagementPage: React.FC = () => {
       setCreatePassword('');
       setShowCreateInvestigatorForm(false);
       setSuccessMsg(`Investigator '${newUser.username}' created successfully.`);
-    } catch (err: any) {
-      setError(err.response?.data?.detail || err.message || 'Failed to create investigator.');
+    } catch (err: unknown) {
+      setError(getAuthErrorMessage(err, 'Failed to create investigator.'));
     } finally {
       setIsCreating(false);
     }
@@ -141,46 +141,50 @@ export const UsersManagementPage: React.FC = () => {
   return (
     <div className="space-y-6">
       {/* Header */}
-      <div className="bg-white rounded-xl p-6 border border-slate-200 shadow-xs flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+      <div className="vault-card flex flex-col justify-between gap-4 p-5 sm:flex-row sm:items-center sm:p-6">
         <div>
-          <div className="flex items-center gap-2">
-            <h1 className="text-xl font-bold text-slate-900">User Access Management</h1>
-            <span className="text-[10px] font-bold px-2 py-0.5 rounded bg-purple-100 text-purple-800 border border-purple-200 uppercase">
+          <div className="flex flex-wrap items-center gap-2">
+            <div className="flex h-10 w-10 items-center justify-center rounded-xl border border-violet-200 bg-violet-50 text-violet-700">
+              <UserCheck className="h-5 w-5" />
+            </div>
+            <h1 className="text-lg font-bold tracking-tight text-vault-ink sm:text-xl">User Access Management</h1>
+            <span className="rounded-full border border-violet-200 bg-violet-50 px-2.5 py-1 text-[10px] font-bold uppercase text-violet-700">
               Admin Only
             </span>
           </div>
-          <p className="text-xs text-slate-500 mt-1">
+          <p className="mt-2 text-sm text-vault-muted">
             Manage investigator accounts, active directory status, and authentication access.
           </p>
         </div>
 
-        <button
-          onClick={() => setShowCreateInvestigatorForm(!showCreateInvestigatorForm)}
-          className="inline-flex items-center gap-2 px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold rounded-lg transition-colors"
-        >
-          <Plus className="w-4 h-4" />
-          <span>New Investigator</span>
-        </button>
-
-        <button
-          onClick={fetchUsers}
-          className="inline-flex items-center gap-2 px-3.5 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-lg text-xs font-semibold transition-colors"
-        >
-          <RefreshCw className="w-4 h-4" />
-          <span>Refresh Users</span>
-        </button>
+        <div className="flex flex-wrap gap-2 self-start sm:self-auto">
+          <button
+            onClick={() => setShowCreateInvestigatorForm(!showCreateInvestigatorForm)}
+            className="btn-primary"
+          >
+            <Plus className="w-4 h-4" />
+            <span>New Investigator</span>
+          </button>
+          <button
+            onClick={fetchUsers}
+            className="btn-secondary"
+          >
+            <RefreshCw className={`w-4 h-4 ${isLoading ? 'animate-spin' : ''}`} />
+            <span>Refresh Users</span>
+          </button>
+        </div>
       </div>
 
       {/* Notifications */}
       {error && (
-        <div className="p-4 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-xs font-medium flex items-center gap-2">
+        <div role="alert" className="flex items-center gap-2 rounded-xl border border-rose-200 bg-rose-50/80 p-4 text-sm font-medium text-rose-700">
           <AlertCircle className="w-4 h-4 shrink-0" />
           <span>{error}</span>
         </div>
       )}
 
       {successMsg && (
-        <div className="p-4 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-700 text-xs font-medium flex items-center gap-2">
+        <div role="status" className="flex items-center gap-2 rounded-xl border border-emerald-200 bg-emerald-50/80 p-4 text-sm font-medium text-emerald-700">
           <CheckCircle2 className="w-4 h-4 shrink-0" />
           <span>{successMsg}</span>
         </div>
@@ -189,7 +193,7 @@ export const UsersManagementPage: React.FC = () => {
       {showCreateInvestigatorForm && (
         <form
           onSubmit={handleCreateInvestigator}
-          className="bg-white rounded-xl border border-slate-200 shadow-xs p-6 space-y-4"
+          className="vault-card space-y-4 p-5 sm:p-6"
         >
           <div className="flex items-center justify-between gap-4">
             <div>
@@ -211,7 +215,7 @@ export const UsersManagementPage: React.FC = () => {
               required
               minLength={3}
               maxLength={50}
-              pattern="[a-zA-Z0-9_.-]+"
+              pattern="[a-zA-Z0-9_.\x2D]+"
               value={createUsername}
               onChange={(e) => setCreateUsername(e.target.value)}
               placeholder="e.g. investigator_doe"
@@ -245,10 +249,10 @@ export const UsersManagementPage: React.FC = () => {
               type="password"
               required
               minLength={8}
-              maxLength={128}
+              maxLength={72}
               value={createPassword}
               onChange={(e) => setCreatePassword(e.target.value)}
-              placeholder="Minimum 8 characters"
+              placeholder="8-72 characters"
               className="w-full px-3 py-2.5 border border-slate-300 rounded-lg text-sm bg-white focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-colors"
             />
           </div>
@@ -269,29 +273,29 @@ export const UsersManagementPage: React.FC = () => {
 
       {/* Metric Cards */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-        <div className="bg-white rounded-xl p-5 border border-slate-200 shadow-xs">
+        <div className="vault-card p-5">
           <p className="text-xs font-semibold text-slate-500 uppercase tracking-wider">Total Accounts</p>
           <p className="text-2xl font-extrabold text-slate-900 mt-1">{totalUsers}</p>
         </div>
 
-        <div className="bg-white rounded-xl p-5 border border-slate-200 shadow-xs">
+        <div className="vault-card p-5">
           <p className="text-xs font-semibold text-slate-500 uppercase tracking-wider">Active Users</p>
           <p className="text-2xl font-extrabold text-emerald-600 mt-1">{activeUsers}</p>
         </div>
 
-        <div className="bg-white rounded-xl p-5 border border-slate-200 shadow-xs">
+        <div className="vault-card p-5">
           <p className="text-xs font-semibold text-slate-500 uppercase tracking-wider">Investigators</p>
           <p className="text-2xl font-extrabold text-blue-600 mt-1">{investigatorCount}</p>
         </div>
 
-        <div className="bg-white rounded-xl p-5 border border-slate-200 shadow-xs">
+        <div className="vault-card p-5">
           <p className="text-xs font-semibold text-slate-500 uppercase tracking-wider">Administrators</p>
           <p className="text-2xl font-extrabold text-purple-600 mt-1">{adminCount}</p>
         </div>
       </div>
 
       {/* Search & Filter Toolbar */}
-      <div className="bg-white rounded-xl p-4 border border-slate-200 shadow-xs flex flex-col sm:flex-row items-center justify-between gap-3">
+      <div className="vault-card flex flex-col items-stretch justify-between gap-3 p-4 sm:flex-row sm:items-center">
         <div className="relative w-full sm:w-80">
           <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-slate-400">
             <Search className="w-4 h-4" />
@@ -301,19 +305,19 @@ export const UsersManagementPage: React.FC = () => {
             value={searchTerm}
             onChange={(e) => setSearchTerm(e.target.value)}
             placeholder="Search by username, email, ID..."
-            className="w-full pl-9 pr-3 py-2 text-xs bg-slate-50 border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:bg-white"
+            className="w-full rounded-xl border border-vault-border bg-white py-2.5 pl-9 pr-3 text-sm text-vault-ink"
           />
         </div>
 
-        <div className="flex items-center gap-1 bg-slate-100 p-1 rounded-lg text-xs">
+        <div className="flex items-center gap-1 rounded-xl border border-vault-border bg-slate-50/70 p-1 text-xs">
           {['ALL', 'ADMIN', 'INVESTIGATOR'].map((r) => (
             <button
               key={r}
               onClick={() => setRoleFilter(r)}
               className={`px-3 py-1 rounded-md font-semibold transition-all ${
                 roleFilter === r
-                  ? 'bg-white text-slate-900 shadow-xs'
-                  : 'text-slate-500 hover:text-slate-900'
+                  ? 'bg-white text-vault-ink shadow-card'
+                  : 'text-vault-muted hover:text-vault-ink'
               }`}
             >
               {r}
@@ -323,15 +327,15 @@ export const UsersManagementPage: React.FC = () => {
       </div>
 
       {/* User Table */}
-      <div className="bg-white rounded-xl border border-slate-200 shadow-xs overflow-hidden">
+      <div className="vault-card overflow-hidden">
         {isLoading ? (
           <div className="py-20 flex justify-center">
             <LoadingSpinner size="lg" label="Loading user directory..." />
           </div>
         ) : (
           <div className="overflow-x-auto">
-            <table className="w-full text-left text-xs">
-              <thead className="bg-slate-50 text-slate-600 font-semibold border-b border-slate-200">
+            <table className="w-full min-w-[760px] text-left text-xs">
+              <thead className="border-b border-vault-border/60 bg-slate-50/40 font-semibold text-vault-muted">
                 <tr>
                   <th className="px-5 py-3.5">User</th>
                   <th className="px-5 py-3.5">Email Address</th>
@@ -341,9 +345,9 @@ export const UsersManagementPage: React.FC = () => {
                   <th className="px-5 py-3.5 text-right">Access Control</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-slate-100">
+              <tbody className="divide-y divide-vault-border/50">
                 {filteredUsers.map((u) => (
-                  <tr key={u.id} className="hover:bg-slate-50/80 transition-colors">
+                  <tr key={u.id} className="table-row">
                     <td className="px-5 py-4">
                       <div className="flex items-center gap-3">
                         <div className="w-8 h-8 rounded-full bg-slate-900 text-white flex items-center justify-center font-bold text-xs uppercase">
@@ -404,6 +408,13 @@ export const UsersManagementPage: React.FC = () => {
                     </td>
                   </tr>
                 ))}
+                {filteredUsers.length === 0 && (
+                  <tr>
+                    <td colSpan={6} className="px-5 py-12 text-center text-sm text-vault-muted">
+                      No accounts match the current search and role filter.
+                    </td>
+                  </tr>
+                )}
               </tbody>
             </table>
           </div>

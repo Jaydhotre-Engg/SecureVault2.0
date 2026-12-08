@@ -25,16 +25,17 @@ export const App: React.FC = () => {
     <BrowserRouter>
       <ThemeProvider>
         <AuthProvider>
-          <Toaster
-            position="top-right"
-            toastOptions={{
-              duration: 3000,
-              className: 'dark:bg-slate-800 dark:text-white',
-              success: { style: { background: '#10b981', color: '#fff' } },
-              error: { style: { background: '#ef4444', color: '#fff' } },
-            }}
-          />
-          <Routes>
+          <div className="sv-glass-theme min-h-screen">
+            <Toaster
+              position="top-right"
+              toastOptions={{
+                duration: 3000,
+                className: 'dark:bg-slate-800 dark:text-white',
+                success: { style: { background: '#10b981', color: '#fff' } },
+                error: { style: { background: '#ef4444', color: '#fff' } },
+              }}
+            />
+            <Routes>
           {/* Public Auth Route */}
           <Route path="/login" element={<LoginPage />} />
 
@@ -79,7 +80,8 @@ export const App: React.FC = () => {
 
           {/* Catch-all 404 Route */}
           <Route path="*" element={<NotFoundPage />} />
-          </Routes>
+            </Routes>
+          </div>
         </AuthProvider>
       </ThemeProvider>
     </BrowserRouter>

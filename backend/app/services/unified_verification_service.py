@@ -138,7 +138,19 @@ def perform_unified_verification(db: Session, evidence: Evidence) -> Dict[str, A
     custody_events = get_custody_events(db, evidence.id)
     custody_verif = verify_custody_chain(db, evidence.id)
     latest_custody_hash = custody_events[-1].event_hash if custody_events else None
-    anchored_custody_hash = custody_events[0].event_hash if custody_events else None
+
+    # Identify genesis REGISTERED custody event for blockchain anchoring verification
+    registered_events = [e for e in custody_events if e.event_type == "REGISTERED"]
+    if len(registered_events) == 0:
+        anchored_custody_hash = None
+        has_tamper_failure = True
+        issues.append("GENESIS_CUSTODY_MISSING: No REGISTERED custody event found for anchoring verification.")
+    elif len(registered_events) > 1:
+        anchored_custody_hash = registered_events[0].event_hash
+        has_tamper_failure = True
+        issues.append("GENESIS_CUSTODY_AMBIGUOUS: Multiple REGISTERED custody events found.")
+    else:
+        anchored_custody_hash = registered_events[0].event_hash
 
     custody_status = custody_verif.get("status", "INVALID")
     is_custody_valid = (custody_status == "VALID")

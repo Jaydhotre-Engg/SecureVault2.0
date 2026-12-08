@@ -16,6 +16,9 @@ class EvidenceResponse(BaseModel):
 
     blockchain_tx: str | None
 
+    blockchain_status: str | None = None
+    blockchain_error: str | None = None
+
     ipfs_cid: str | None = None
 
     verification_status: str
@@ -60,6 +63,13 @@ class BlockchainVerificationResponse(BaseModel):
     database_proof: Optional[DatabaseProofSchema] = None
     onchain_proof: Optional[OnChainProofSchema] = None
     mismatches: List[str] = []
+
+
+class BlockchainAnchorRecoveryResponse(BaseModel):
+    evidence_id: int
+    transaction_hash: str
+    block_number: Optional[int] = None
+    recovered: bool
 
 
 class FileIntegrityResultSchema(BaseModel):

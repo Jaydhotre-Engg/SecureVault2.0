@@ -33,11 +33,18 @@ export const ConfirmModal: React.FC<ConfirmModalProps> = ({
   }[confirmVariant];
 
   return (
-    <div className="fixed inset-0 z-50 overflow-y-auto bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4 animate-fade-in">
-      <div className="relative bg-white rounded-xl max-w-md w-full p-6 shadow-2xl border border-slate-200">
+    <div className="fixed inset-0 z-50 flex items-center justify-center overflow-y-auto bg-slate-950/45 p-4 backdrop-blur-sm animate-fade-in">
+      <div
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="confirm-modal-title"
+        className="relative w-full max-w-md rounded-2xl p-6"
+      >
         <button
+          type="button"
           onClick={onCancel}
           disabled={isLoading}
+          aria-label="Close confirmation dialog"
           className="absolute top-4 right-4 text-slate-400 hover:text-slate-600 p-1 rounded-lg transition-colors"
         >
           <X className="w-5 h-5" />
@@ -48,7 +55,7 @@ export const ConfirmModal: React.FC<ConfirmModalProps> = ({
             <AlertTriangle className="w-6 h-6" />
           </div>
           <div className="flex-1">
-            <h3 className="text-lg font-semibold text-slate-900">{title}</h3>
+            <h3 id="confirm-modal-title" className="text-lg font-semibold text-slate-900">{title}</h3>
             <p className="mt-2 text-sm text-slate-600 leading-relaxed">{message}</p>
           </div>
         </div>

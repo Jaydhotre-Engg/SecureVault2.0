@@ -1,5 +1,12 @@
 import { apiClient } from './client';
-import { Evidence, UploadEvidenceResponse, VerifyEvidenceResponse, BlockchainVerificationResponse, UnifiedVerificationResponse } from '../types';
+import {
+  Evidence,
+  UploadEvidenceResponse,
+  VerifyEvidenceResponse,
+  BlockchainVerificationResponse,
+  BlockchainAnchorRecoveryResponse,
+  UnifiedVerificationResponse
+} from '../types';
 
 export const evidenceApi = {
   list: async (): Promise<Evidence[]> => {
@@ -19,6 +26,7 @@ export const evidenceApi = {
 
     const response = await apiClient.post<UploadEvidenceResponse>('/evidence/upload', formData, {
       headers: { 'Content-Type': 'multipart/form-data' },
+      timeout: 150_000,
     });
     return response.data;
   },
@@ -30,6 +38,13 @@ export const evidenceApi = {
 
   verifyBlockchain: async (id: number): Promise<BlockchainVerificationResponse> => {
     const response = await apiClient.post<BlockchainVerificationResponse>(`/evidence/${id}/blockchain/verify`);
+    return response.data;
+  },
+
+  recoverBlockchainAnchor: async (id: number): Promise<BlockchainAnchorRecoveryResponse> => {
+    const response = await apiClient.post<BlockchainAnchorRecoveryResponse>(
+      `/evidence/${id}/blockchain/recover`
+    );
     return response.data;
   },
 

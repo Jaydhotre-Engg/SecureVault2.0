@@ -74,37 +74,40 @@ export const AuditLogsPage: React.FC = () => {
   return (
     <div className="space-y-6">
       {/* Header */}
-      <div className="bg-white rounded-xl p-6 border border-slate-200 shadow-xs flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+      <div className="vault-card flex flex-col justify-between gap-4 p-5 sm:flex-row sm:items-center sm:p-6">
         <div>
-          <div className="flex items-center gap-2">
-            <h1 className="text-xl font-bold text-slate-900">Forensic Audit Trail & Chain of Custody</h1>
-            <span className="text-[10px] font-bold px-2 py-0.5 rounded bg-purple-100 text-purple-800 border border-purple-200 uppercase">
+          <div className="flex flex-wrap items-center gap-2">
+            <div className="flex h-10 w-10 items-center justify-center rounded-xl border border-violet-200 bg-violet-50 text-violet-700">
+              <ScrollText className="h-5 w-5" />
+            </div>
+            <h1 className="text-lg font-bold tracking-tight text-vault-ink sm:text-xl">Forensic Audit Trail</h1>
+            <span className="rounded-full border border-violet-200 bg-violet-50 px-2.5 py-1 text-[10px] font-bold uppercase text-violet-700">
               Admin Only
             </span>
           </div>
-          <p className="text-xs text-slate-500 mt-1">
-            Tamper-evident, sanitized security audit log for all authentication, evidence, and administrative events.
+          <p className="mt-2 text-sm text-vault-muted">
+            Review recorded authentication, evidence, and administrative activity.
           </p>
         </div>
 
         <button
           onClick={fetchLogs}
-          className="inline-flex items-center gap-2 px-3.5 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-lg text-xs font-semibold transition-colors"
+          className="btn-secondary self-start sm:self-auto"
         >
-          <RefreshCw className="w-4 h-4" />
+          <RefreshCw className={`h-4 w-4 ${isLoading ? 'animate-spin' : ''}`} />
           <span>Refresh Logs</span>
         </button>
       </div>
 
       {error && (
-        <div className="p-4 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-xs font-medium flex items-center gap-2">
+        <div role="alert" className="flex items-center gap-2 rounded-xl border border-rose-200 bg-rose-50/80 p-4 text-sm font-medium text-rose-700">
           <AlertCircle className="w-4 h-4 shrink-0" />
           <span>{error}</span>
         </div>
       )}
 
       {/* Filter and Search Bar */}
-      <div className="bg-white rounded-xl p-4 border border-slate-200 shadow-xs flex flex-col md:flex-row items-center justify-between gap-3">
+      <div className="vault-card flex flex-col items-stretch justify-between gap-3 p-4 md:flex-row md:items-center">
         {/* Search */}
         <div className="relative w-full md:w-80">
           <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-slate-400">
@@ -115,17 +118,17 @@ export const AuditLogsPage: React.FC = () => {
             value={searchTerm}
             onChange={(e) => setSearchTerm(e.target.value)}
             placeholder="Search by user, IP, or details..."
-            className="w-full pl-9 pr-3 py-2 text-xs bg-slate-50 border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:bg-white transition-all"
+            className="w-full rounded-xl border border-vault-border bg-white py-2.5 pl-9 pr-3 text-sm text-vault-ink"
           />
         </div>
 
         {/* Action Select */}
         <div className="flex items-center gap-2 w-full md:w-auto">
-          <span className="text-xs text-slate-500 font-medium whitespace-nowrap">Event Type:</span>
+          <span className="whitespace-nowrap text-xs font-medium text-vault-muted">Event Type:</span>
           <select
             value={actionFilter}
             onChange={(e) => setActionFilter(e.target.value)}
-            className="px-3 py-1.5 text-xs bg-slate-50 border border-slate-200 rounded-lg text-slate-700 font-semibold focus:outline-none focus:ring-2 focus:ring-blue-500"
+            className="min-w-0 flex-1 rounded-xl border border-vault-border bg-white px-3 py-2.5 text-xs font-semibold text-vault-ink md:flex-none"
           >
             <option value="ALL">ALL EVENTS ({logs.length})</option>
             {uniqueActions.map((act) => (
@@ -138,21 +141,21 @@ export const AuditLogsPage: React.FC = () => {
       </div>
 
       {/* Audit Log Table */}
-      <div className="bg-white rounded-xl border border-slate-200 shadow-xs overflow-hidden">
+      <div className="vault-card overflow-hidden">
         {isLoading ? (
           <div className="py-20 flex justify-center">
             <LoadingSpinner size="lg" label="Retrieving security audit logs..." />
           </div>
         ) : filteredLogs.length === 0 ? (
-          <div className="py-16 text-center text-slate-400 text-xs space-y-2">
+          <div className="space-y-2 py-16 text-center text-xs text-vault-muted">
             <ScrollText className="w-10 h-10 mx-auto text-slate-300" />
-            <p className="font-semibold text-slate-600 text-sm">No audit logs matched your query</p>
-            <p className="text-slate-400">All recorded security events will appear here chronologically.</p>
+            <p className="text-sm font-semibold text-vault-ink">No audit logs matched your query</p>
+            <p className="text-vault-muted">Recorded security events appear here.</p>
           </div>
         ) : (
           <div className="overflow-x-auto">
-            <table className="w-full text-left text-xs">
-              <thead className="bg-slate-50 text-slate-600 font-semibold border-b border-slate-200">
+            <table className="w-full min-w-[900px] text-left text-xs">
+              <thead className="border-b border-vault-border/60 bg-slate-50/40 font-semibold text-vault-muted">
                 <tr>
                   <th className="px-5 py-3.5 w-16">ID</th>
                   <th className="px-5 py-3.5">Timestamp</th>
@@ -163,9 +166,9 @@ export const AuditLogsPage: React.FC = () => {
                   <th className="px-5 py-3.5">Sanitized Event Details</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-slate-100 font-mono">
+              <tbody className="divide-y divide-vault-border/50 font-mono">
                 {filteredLogs.map((log) => (
-                  <tr key={log.id} className="hover:bg-slate-50/80 transition-colors font-sans">
+                  <tr key={log.id} className="table-row font-sans">
                     <td className="px-5 py-3.5 font-mono text-slate-400 font-semibold text-xs">
                       #{log.id}
                     </td>
@@ -195,7 +198,7 @@ export const AuditLogsPage: React.FC = () => {
                       )}
                     </td>
                     <td className="px-5 py-3.5 text-slate-500 font-mono text-xs">
-                      {log.ip_address || '127.0.0.1'}
+                      {log.ip_address || '—'}
                     </td>
                     <td className="px-5 py-3.5 text-slate-700 text-xs font-sans max-w-md break-words">
                       {log.detail || '—'}

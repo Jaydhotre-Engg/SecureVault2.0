@@ -7,7 +7,9 @@ from dotenv import load_dotenv
 from web3 import Web3
 from eth_account import Account
 
-load_dotenv()
+BACKEND_DIR = Path(__file__).resolve().parent.parent.parent
+ENV_PATH = BACKEND_DIR / ".env"
+load_dotenv(dotenv_path=ENV_PATH, override=False)
 
 logger = logging.getLogger("securevault.blockchain")
 
@@ -15,7 +17,6 @@ logger = logging.getLogger("securevault.blockchain")
 SEPOLIA_CHAIN_ID = 11155111
 
 # ABI Artifact Path
-BACKEND_DIR = Path(__file__).resolve().parent.parent.parent
 ABI_PATH = BACKEND_DIR / "blockchain" / "build" / "EvidenceRegistry.json"
 
 
@@ -233,8 +234,6 @@ def anchor_evidence(
 
     if not rpc_url:
         raise ValueError("BLOCKCHAIN_RPC_URL is not configured.")
-    if not private_key:
-        raise ValueError("BLOCKCHAIN_PRIVATE_KEY is not configured.")
     if not contract_address:
         raise ValueError("BLOCKCHAIN_CONTRACT_ADDRESS is not configured.")
 
@@ -246,7 +245,20 @@ def anchor_evidence(
     if detected_chain_id != expected_chain_id:
         raise ValueError(f"Chain ID mismatch: connected to {detected_chain_id}, expected {expected_chain_id} (Sepolia).")
 
-    # 3. Account derivation & balance check
+    # 3. Recover an existing matching proof without requiring a funded signer.
+    contract = get_contract_instance(w3, contract_address)
+    if contract.functions.evidenceExists(evidence_id).call():
+        return recover_existing_anchor(
+            evidence_id=evidence_id,
+            file_hash=file_hash,
+            ipfs_cid=ipfs_cid,
+            custody_hash=custody_hash
+        )
+
+    if not private_key:
+        raise ValueError("BLOCKCHAIN_PRIVATE_KEY is not configured.")
+
+    # 4. Account derivation & balance check
     if not private_key.startswith("0x"):
         formatted_key = f"0x{private_key}"
     else:
@@ -259,14 +271,6 @@ def anchor_evidence(
     if balance_wei < w3.to_wei(0.0005, "ether"):
         balance_eth = float(Web3.from_wei(balance_wei, "ether"))
         raise RuntimeError(f"Insufficient Sepolia ETH balance ({balance_eth:.6f} ETH) for gas fees.")
-
-    # 4. Instantiate contract
-    contract = get_contract_instance(w3, contract_address)
-
-    # Check if already anchored on-chain
-    already_exists = contract.functions.evidenceExists(evidence_id).call()
-    if already_exists:
-        raise ValueError(f"Evidence #{evidence_id} is already anchored on-chain.")
 
     # 5. Build transaction with EIP-1559 dynamic fee calculation
     nonce = w3.eth.get_transaction_count(sender_address, "pending")
@@ -371,6 +375,76 @@ def get_onchain_proof(evidence_id: int) -> Dict[str, Any]:
         "timestamp": proof[4],
         "anchored_by": proof[5],
         "exists": proof[6]
+    }
+
+
+def recover_existing_anchor(
+    evidence_id: int,
+    file_hash: str,
+    ipfs_cid: str,
+    custody_hash: str
+) -> Dict[str, Any]:
+    """
+    Recover the transaction reference for an existing, matching Sepolia anchor.
+
+    This is read-only: it never submits a transaction or changes on-chain data.
+    """
+    if evidence_id <= 0:
+        raise ValueError(f"Invalid evidence ID: {evidence_id}")
+
+    config = get_blockchain_config()
+    w3 = get_web3_provider(config["rpc_url"])
+    if not w3.is_connected():
+        raise ConnectionError("Failed to connect to Ethereum Sepolia RPC.")
+
+    detected_chain_id = w3.eth.chain_id
+    if detected_chain_id != SEPOLIA_CHAIN_ID or detected_chain_id != config["chain_id"]:
+        raise ValueError(
+            f"Chain ID mismatch: connected to {detected_chain_id}, expected Sepolia ({SEPOLIA_CHAIN_ID})."
+        )
+
+    contract = get_contract_instance(w3, config["contract_address"])
+    if not contract.functions.evidenceExists(evidence_id).call():
+        raise LookupError("No existing on-chain anchor was found for this evidence.")
+
+    proof = contract.functions.getEvidenceProof(evidence_id).call()
+    expected_proof = (evidence_id, file_hash, ipfs_cid, custody_hash)
+    actual_proof = (proof[0], proof[1], proof[2], proof[3])
+    if actual_proof != expected_proof:
+        raise ValueError(
+            "The existing on-chain proof does not match this evidence record; its transaction cannot be recovered."
+        )
+
+    anchor_events = contract.events.EvidenceAnchored().get_logs(
+        argument_filters={"evidenceId": evidence_id},
+        from_block=0,
+        to_block="latest"
+    )
+    matching_events = [
+        event for event in anchor_events
+        if (
+            event["args"]["evidenceHash"] == file_hash
+            and event["args"]["ipfsCid"] == ipfs_cid
+            and event["args"]["custodyHash"] == custody_hash
+        )
+    ]
+    if len(matching_events) != 1:
+        raise LookupError(
+            "The matching on-chain proof exists, but its transaction event could not be uniquely located."
+        )
+
+    event = matching_events[0]
+    tx_hash = Web3.to_hex(event["transactionHash"])
+    receipt = w3.eth.get_transaction_receipt(tx_hash)
+    if receipt.status != 1:
+        raise RuntimeError("The recovered blockchain transaction was not successful.")
+
+    return {
+        "tx_hash": tx_hash,
+        "block_number": receipt.blockNumber,
+        "gas_used": receipt.gasUsed,
+        "contract_address": config["contract_address"],
+        "status": "CONFIRMED"
     }
 
 
